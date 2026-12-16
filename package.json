@@ -1,6 +1,6 @@
 {
   "name": "dsh-tencentcloud-mcp",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Connect DeepSeek Harness to official Tencent Cloud MCP servers (CVM, TAT, Lighthouse, COS, AS) with DSH credential-store integration, a sidebar status and credential configuration UI, a status tool, and on-demand tool loading.",
   "author": "Tianjian",
   "repository": {

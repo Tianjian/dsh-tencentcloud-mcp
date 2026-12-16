@@ -146,6 +146,7 @@ The plugin adds a **Tencent Cloud** entry to the DSH Web UI left sidebar, next t
 
 - whether the SecretId and SecretKey credential refs are configured and their source (never the values);
 - password-masked inputs to set or rotate SecretId and SecretKey, saved through DSH's own `credentials` Remote API, with inline success/error feedback and a confirmed **Clear stored value** action for values stored in the credential store;
+- a link to the Tencent Cloud API key management console (`https://console.cloud.tencent.com/cam/capi`) for creating or locating the SecretId / SecretKey;
 - the configured region and tool-loading mode;
 - each registered official MCP server's live connection state, tool count, and short error text;
 - skipped services and why they were not registered;

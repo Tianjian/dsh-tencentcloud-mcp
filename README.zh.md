@@ -125,6 +125,7 @@ mcp__tencent_cvm__DescribeInstances({ "Region": "ap-guangzhou" })
 
 - SecretId 与 SecretKey 凭据引用是否已配置及其来源（不显示凭据值）；
 - 通过密码遮罩输入框设置或轮换 SecretId / SecretKey，调用 DSH 自带的 `credentials` Remote API 保存，带行内成功/失败反馈；对保存在凭据库中的值提供需二次确认的 **清除已保存值** 操作；
+- 提供前往腾讯云访问管理 API 密钥控制台（`https://console.cloud.tencent.com/cam/capi`）的入口链接，用于申请或查看 SecretId / SecretKey；
 - 当前地域与工具加载模式；
 - 每个已注册官方 MCP 服务的实时连接状态、工具数量和简短错误信息；
 - 被跳过的服务及原因；

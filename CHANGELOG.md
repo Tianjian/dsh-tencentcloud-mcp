@@ -4,6 +4,13 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-16
+
+### Added
+
+- Credential section in the Web UI panel now links to the Tencent Cloud CAM API key management console (`https://console.cloud.tencent.com/cam/capi`) to obtain or create a `SecretId` / `SecretKey`.
+- Link opens in a new tab with `noopener noreferrer`, uses theme tokens, and is localized in English and Chinese.
+
 ## [0.3.0] - 2026-12-16
 
 ### Added
@@ -66,7 +73,8 @@ Initial release.
 - Pins `mcp<2` for the official Python CVM/TAT/AS packages to work around their incompatibility with PyPI `mcp` 2.x.
 - Adds plugin metadata in English and Chinese, an icon, unit tests, and a GitHub Actions test workflow.
 
-[Unreleased]: https://github.com/Tianjian/dsh-tencentcloud-mcp/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/Tianjian/dsh-tencentcloud-mcp/compare/v0.3.1...HEAD
+[0.3.1]: https://github.com/Tianjian/dsh-tencentcloud-mcp/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/Tianjian/dsh-tencentcloud-mcp/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/Tianjian/dsh-tencentcloud-mcp/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/Tianjian/dsh-tencentcloud-mcp/compare/v0.1.0...v0.1.1

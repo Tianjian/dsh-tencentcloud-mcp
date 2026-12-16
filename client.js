@@ -16,6 +16,7 @@ window.__ModuleLoader__.load({
     const NS = 'tencentcloud-mcp'
     const PANEL_ID = 'tencentcloud-mcp'
     const STATUS_PATH = '/api/tencentcloud-mcp/status'
+    const CREDENTIAL_CONSOLE_URL = 'https://console.cloud.tencent.com/cam/capi'
     const POLL_INTERVAL_MS = 4000
     const FETCH_TIMEOUT_MS = 8000
     const SERVICES = { cvm: 'CVM', tat: 'TAT', lighthouse: 'Lighthouse', cos: 'COS', as: 'AS' }
@@ -34,6 +35,8 @@ window.__ModuleLoader__.load({
       'source': 'Source',
       'credentialsHint': 'Enter values above to save them in the DSH credential store. You can also set both refs in ~/.dsh/.credentials.yaml or export them before starting DSH; servers connect automatically when both are available.',
       'credentialsPrivacy': 'Secret values go only to the DSH credential store and are never displayed again.',
+      'openConsole': 'Get SecretId / SecretKey in Tencent Cloud console',
+      'opensInNewTab': 'Opens in a new tab',
       'enterSecretId': 'Enter SecretId',
       'enterSecretKey': 'Enter SecretKey',
       'save': 'Save',
@@ -102,6 +105,8 @@ window.__ModuleLoader__.load({
       'source': '来源',
       'credentialsHint': '可直接在上方输入并保存到 DSH 凭据库。也可以在 ~/.dsh/.credentials.yaml 中配置这两个 ref，或在启动 DSH 前导出环境变量；两项都可用后服务会自动连接。',
       'credentialsPrivacy': '凭据值只写入 DSH 凭据库，保存后不会再次显示。',
+      'openConsole': '前往腾讯云控制台获取 SecretId / SecretKey',
+      'opensInNewTab': '在新标签页打开',
       'enterSecretId': '输入 SecretId',
       'enterSecretKey': '输入 SecretKey',
       'save': '保存',
@@ -198,11 +203,16 @@ window.__ModuleLoader__.load({
 .dsh-tc-meta{display:flex;flex-wrap:wrap;gap:6px 20px;margin-bottom:16px;font-size:13px}
 .dsh-tc-muted{color:var(--dsw-alias-label-secondary)}
 .dsh-tc-card{border:0.5px solid var(--dsw-alias-border-l1);border-radius:var(--dsw-radius-lg,12px);background:var(--dsw-alias-bg-layer-1);padding:16px 18px;margin-bottom:16px}
+.dsh-tc-section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.dsh-tc-section-head .dsh-tc-section-title{margin-bottom:0}
 .dsh-tc-section-title{margin:0 0 10px;font-size:13px;font-weight:500;color:var(--dsw-alias-label-secondary)}
+.dsh-tc-link{display:inline-flex;align-items:center;gap:4px;min-height:24px;box-sizing:border-box;color:var(--dsw-alias-brand-primary);font-size:12px;line-height:18px;text-decoration:none;border-radius:var(--dsw-radius-sm,4px)}
+.dsh-tc-link:hover{text-decoration:underline}
+.dsh-tc-link:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px}
 .dsh-tc-row{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:10px 0;border-top:0.5px solid var(--dsw-alias-border-l1)}
 .dsh-tc-row:first-of-type{border-top:0;padding-top:0}
 .dsh-tc-credential{padding:12px 0;border-top:0.5px solid var(--dsw-alias-border-l1)}
-.dsh-tc-credential:first-of-type{border-top:0;padding-top:0}
+.dsh-tc-section-head + .dsh-tc-credential{border-top:0;padding-top:0}
 .dsh-tc-credential .dsh-tc-row{border-top:0;padding:0}
 .dsh-tc-row-main{display:flex;flex-direction:column;gap:4px;min-width:0}
 .dsh-tc-label{font-weight:500}
@@ -625,7 +635,17 @@ window.__ModuleLoader__.load({
                     h('span', null, `${t('toolLoading')}: ${data.toolLoading === 'eager' ? t('toolLoadingEager') : t('toolLoadingOnDemand')}`),
                     updatedAt !== null ? h('span', null, `${t('lastUpdated')}: ${updatedText}`) : null),
                   h('section', { className: 'dsh-tc-card' },
-                    h('h2', { className: 'dsh-tc-section-title' }, t('credentials')),
+                    h('div', { className: 'dsh-tc-section-head' },
+                      h('h2', { className: 'dsh-tc-section-title' }, t('credentials')),
+                      h('a', {
+                        className: 'dsh-tc-link',
+                        href: CREDENTIAL_CONSOLE_URL,
+                        target: '_blank',
+                        rel: 'noopener noreferrer',
+                      },
+                      t('openConsole'),
+                      h('span', { 'aria-hidden': 'true' }, ' ↗'),
+                      h('span', { className: 'dsh-tc-sr' }, ` (${t('opensInNewTab')})`))),
                     h(CredentialRow, {
                       key: 'secretId',
                       label: 'SecretId',
