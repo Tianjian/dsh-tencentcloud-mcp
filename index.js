@@ -29,7 +29,7 @@ export const Config = Schema.object({
   secretKeyRef: Schema.string().default('TENCENTCLOUD_SECRET_KEY').description('DSH credential reference name for Tencent Cloud SecretKey.'),
   uvxPath: Schema.string().default('uvx').description('uvx executable name or absolute path used for CVM, TAT, and AS.'),
   npxPath: Schema.string().default('npx').description('npx executable name or absolute path used for Lighthouse and COS.'),
-  startupTimeoutMs: Schema.number().min(1000).max(600000).default(90000).description('Per-server startup timeout in milliseconds.'),
+  startupTimeoutMs: Schema.number().min(1000).max(600000).default(300000).description('Per-server startup timeout in milliseconds. The default allows cold uvx/npx dependency downloads on slower networks.'),
   announceToAgent: Schema.boolean().default(true).description('Add Tencent Cloud MCP usage guidance to the system prompt while the status tool is available.'),
   stsRoleArn: Schema.string().default('').description('CAM role ARN to assume through STS. Non-empty enables short-lived role credentials; empty keeps static credentials.'),
   stsRoleSessionName: Schema.string().default('dsh-tencentcloud-mcp').description('RoleSessionName sent to STS AssumeRole (2-128 characters).'),

@@ -91,7 +91,7 @@ dsh plugin --profile web add /absolute/path/to/dsh-tencentcloud-mcp
     secretKeyRef: TENCENTCLOUD_SECRET_KEY
     uvxPath: uvx
     npxPath: npx
-    startupTimeoutMs: 90000
+    startupTimeoutMs: 300000
     announceToAgent: true
     stsRoleArn: qcs::cam::uin/100000000001:roleName/dsh-mcp-role
     stsRoleSessionName: dsh-tencentcloud-mcp
@@ -142,7 +142,7 @@ bundle 补丁（`cordis.patch.yml`）插入 `tencentcloud-mcp` 行，默认值�
 | `secretKeyRef` | `TENCENTCLOUD_SECRET_KEY` | SecretKey 的凭据引用名 |
 | `uvxPath` | `uvx` | `uvx` 命令或绝对路径 |
 | `npxPath` | `npx` | `npx` 命令或绝对路径 |
-| `startupTimeoutMs` | `90000` | 单个服务启动超时（首次 `uvx`/`npx` 可能下载依赖） |
+| `startupTimeoutMs` | `300000` | 单个服务启动超时；默认 5 分钟，避免首次 `uvx`/`npx` 下载并解压依赖较慢时被过早终止，可设 1000–600000 |
 | `announceToAgent` | `true` | 在系统提示中加入 `tencentcloud_status` 的使用说明 |
 | `stsRoleArn` | `""` | 要扮演的 CAM 角色 ARN；非空启用 STS AssumeRole 短期凭据，空则静态模式 |
 | `stsRoleSessionName` | `dsh-tencentcloud-mcp` | STS 会话名，2–128 字符，匹配 `[\w+=,.@_-]` |

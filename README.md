@@ -91,7 +91,7 @@ See [docs/STS.md](docs/STS.md) for the full feasibility analysis, upstream compa
     secretKeyRef: TENCENTCLOUD_SECRET_KEY
     uvxPath: uvx
     npxPath: npx
-    startupTimeoutMs: 90000
+    startupTimeoutMs: 300000
     announceToAgent: true
     stsRoleArn: qcs::cam::uin/100000000001:roleName/dsh-mcp-role
     stsRoleSessionName: dsh-tencentcloud-mcp
@@ -142,7 +142,7 @@ The bundle patch (`cordis.patch.yml`) inserts row `tencentcloud-mcp`. Defaults:
 | `secretKeyRef` | `TENCENTCLOUD_SECRET_KEY` | Credential ref for SecretKey |
 | `uvxPath` | `uvx` | Command or absolute path for `uvx` |
 | `npxPath` | `npx` | Command or absolute path for `npx` |
-| `startupTimeoutMs` | `90000` | Per-server startup budget (first `uvx`/`npx` run may download packages) |
+| `startupTimeoutMs` | `300000` | Per-server startup budget. The 5-minute default accommodates cold `uvx`/`npx` dependency downloads on slower networks; values may be 1000–600000 |
 | `announceToAgent` | `true` | Add the short usage guidance for `tencentcloud_status` |
 | `stsRoleArn` | `""` | CAM role ARN to assume; non-empty enables STS AssumeRole temporary credentials, empty keeps static mode |
 | `stsRoleSessionName` | `dsh-tencentcloud-mcp` | STS RoleSessionName, 2–128 characters matching `[\w+=,.@_-]` |
@@ -168,7 +168,7 @@ Example override in the profile `cordis.patch.yml` (a row override replaces the 
     secretKeyRef: TENCENTCLOUD_SECRET_KEY
     uvxPath: uvx
     npxPath: npx
-    startupTimeoutMs: 90000
+    startupTimeoutMs: 300000
     announceToAgent: true
     stsRoleArn: ''
     stsRoleSessionName: dsh-tencentcloud-mcp

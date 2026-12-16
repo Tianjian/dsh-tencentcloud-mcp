@@ -20,6 +20,7 @@ All notable changes to this project are documented in this file. The format foll
 
 ### Fixed
 
+- Raise the default `startupTimeoutMs` from 90 seconds to 5 minutes. On Windows, a cold `uvx` run can spend longer than 90 seconds downloading and extracting Python packages; the old default killed each attempt before the MCP server started. The manager now allows the first successful cold start to finish without needing a manual timeout override.
 - Declare the DSH Host peer packages used by the linked checkout so local/profile installation resolves `@deepseek-ai/dsh-tools` and `@deepseek-ai/schemastery`.
 - Resolve Windows executables through `PATHEXT` (for example `uvx` to `uvx.exe`), with tests.
 

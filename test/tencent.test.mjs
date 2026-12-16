@@ -32,13 +32,14 @@ const baseConfig = () => validateConfig({
   secretKeyRef: 'TENCENTCLOUD_SECRET_KEY',
   uvxPath: process.execPath,
   npxPath: process.execPath,
-  startupTimeoutMs: 90000,
+  startupTimeoutMs: 300000,
   announceToAgent: true,
 })
 
 test('validates config and rejects malformed credential refs', () => {
   assert.equal(baseConfig().region, 'ap-guangzhou')
   assert.equal(baseConfig().stsRoleArn, '')
+  assert.equal(validateConfig({}).startupTimeoutMs, 300000)
   assert.throws(() => validateConfig({ secretIdRef: 'bad-ref' }), /secretIdRef/)
   assert.throws(() => validateConfig({ toolLoading: 'lazy' }), /toolLoading/)
   assert.throws(() => validateConfig({ region: '   ' }), /region/)
@@ -306,7 +307,7 @@ test('registers enabled servers, skips failures, and disposes registrations', ()
       args: ['a'],
       env: { A: '1' },
       toolLoading: 'on-demand',
-      startupTimeoutMs: 90000,
+      startupTimeoutMs: 300000,
     },
   })
   assert.deepEqual(result.registered.map((item) => item.serverName), ['tencent_cvm'])

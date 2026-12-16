@@ -19,7 +19,7 @@
         secretKeyRef: TENCENTCLOUD_SECRET_KEY
         uvxPath: uvx
         npxPath: npx
-        startupTimeoutMs: 90000
+        startupTimeoutMs: 300000
         announceToAgent: true
         stsRoleArn: ''
         stsRoleSessionName: dsh-tencentcloud-mcp
