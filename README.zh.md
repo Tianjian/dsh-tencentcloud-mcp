@@ -3,7 +3,7 @@
 [![Test](https://github.com/Tianjian/dsh-tencentcloud-mcp/actions/workflows/test.yml/badge.svg)](https://github.com/Tianjian/dsh-tencentcloud-mcp/actions/workflows/test.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-DeepSeek Harness（DSH）Host 插件：把腾讯云官方 MCP Server 接入 DSH。插件通过 `ctx.mcpManager` 注册官方 MCP 服务，从 DSH 凭据库解析腾讯云 `SecretId` / `SecretKey` 并作为运行时模板传给子进程，官方工具以原本的 `mcp__<serverName>__*` 名称暴露给 agent。
+DeepSeek Harness（DSH）Host 插件：把腾讯云官方 MCP Server 接入 DSH。插件通过 `ctx.mcpManager` 注册官方 MCP 服务，从 DSH 凭据库解析腾讯云 `SecretId` / `SecretKey` 并作为运行时模板传给子进程，官方工具以原本的 `mcp__<serverName>__*` 名称暴露给 agent，并在 Web UI 左侧边栏增加状态面板。
 
 > 社区项目，与腾讯云、DeepSeek 官方无隶属关系，也不代表其背书。
 
@@ -119,18 +119,32 @@ mcp__tencent_cvm__DescribeInstances({ "Region": "ap-guangzhou" })
 
 **云上写操作是真实操作。** 创建、删除、启停、变配、修改防火墙、执行命令或上传对象会作用于真实的腾讯云账号并可能计费，执行破坏性操作前请与用户确认。
 
+## Web UI
+
+插件会在 DSH Web UI 左侧边栏增加一个 **腾讯云** 入口（位于内置面板旁）。点击后打开腾讯云面板，页面可见时每 4 秒轮询需要认证的同源接口 `GET /api/tencentcloud-mcp/status`，展示：
+
+- SecretId 与 SecretKey 凭据引用是否已配置及其来源（不显示凭据值）；
+- 当前地域与工具加载模式；
+- 每个已注册官方 MCP 服务的实时连接状态、工具数量和简短错误信息；
+- 被跳过的服务及原因；
+- 手动 **刷新** / **重试** 按钮。
+
+该接口要求已认证的 DSH owner Peer，返回与 `tencentcloud_status` 相同的结构化快照，不包含任何密钥。面板文案支持中英文。浏览器端通过 `dsh.client` 声明为 Web 平台模块；没有 Web server 或侧边栏的 Headless/SDK profile 仍可正常使用 Host 插件能力。
+
 ## 安全
 
 完整安全模型与漏洞报告方式见 [SECURITY.md](SECURITY.md)。要点：
 
 - 凭据保留在 DSH 凭据库，通过 `${credential:...}` 模板解析；COS 凭据使用环境变量而非命令行参数。
 - `tencentcloud_status` 只报告凭据是否就绪和连接状态，不返回凭据值。
+- Web UI 面板读取仅限 owner、需要认证的同源接口 `GET /api/tencentcloud-mcp/status`，只返回同样的非敏感快照。
 - 官方 MCP Server 以当前 OS 用户的本地子进程运行，可执行该腾讯云凭据允许的任何操作；请使用最小权限的 CAM 子账号。
 - 不要在公开 issue 中包含 `SecretId`、`SecretKey`、token 或私有日志。
 
 ## 验证与限制
 
-- 自动化测试覆盖配置校验、服务定义与包版本固定、凭据模板构造（含 COS 仅通过环境变量传密钥）、可执行文件解析、服务注册/释放以及状态渲染。已在运行中的 DSH `0.3.0-rc.2` Web profile 安装激活，并验证 DSH MCP 管理器能启动这些官方 MCP 服务。
+- 自动化测试覆盖配置校验、服务定义与包版本固定、凭据模板构造（含 COS 仅通过环境变量传密钥）、可执行文件解析、服务注册/释放、共享状态收集/响应渲染，以及客户端模块的侧边栏/主面板注册和字典一致性。已在运行中的 DSH `0.3.0-rc.2` Web profile 安装激活，验证 DSH MCP 管理器能启动这些官方 MCP 服务，并在实时 Client 中检查侧边栏与主面板的 slot 注册。
+- Web UI 由 `client.js`（侧边栏入口和面板）与需要认证的 Host 状态接口组成；自动化测试不覆盖浏览器中的视觉渲染，升级后请在运行中的 DSH Web UI 里检查实际显示。
 - 真实腾讯云 API 调用需要你自己的凭据，本环境未实际执行。写操作会作用于真实账号并可能计费。
 - 只注册官方 **stdio/本地** MCP Server。腾讯云 MCP 广场的云托管地址使用旧版 SSE（`https://mcp-api.tencent-cloud.com/sse/<token>`），而 DSH MCP 客户端只支持 `stdio` 与 `streamable-http`，因此仅提供 SSE 或仅提供 Go 源码的服务（例如 CLS、DNSPod 等）没有包含在内。
 - 官方包固定为已测试版本；升级后工具名与数量可能变化。升级请遵循 `CONTRIBUTING.md`，并在上游修复 `mcp` 依赖约束前保留 `--with 'mcp<2'`。

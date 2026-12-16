@@ -2,6 +2,8 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
   buildServerDefinitions,
+  collectStatus,
+  createStatusResponse,
   describeServerStatus,
   formatStatus,
   OFFICIAL_PACKAGES,
@@ -91,6 +93,8 @@ test('reports a missing executable as a skip reason', () => {
   }), { path: process.env.PATH, execPath: process.execPath })
   const cvm = defs.find((def) => def.service === 'cvm')
   assert.match(cvm.skipReason, /was not found/)
+  assert.equal(cvm.skipCode, 'missingExecutable')
+  assert.equal(cvm.skipDetail, '/definitely/not/here/uvx')
   assert.equal(cvm.command, null)
 })
 
@@ -100,21 +104,70 @@ test('resolves executables from PATH and reports missing commands', () => {
   assert.equal(resolveExecutable('definitely-not-a-real-command-xyz'), null)
 })
 
-test('formats status without secret values', () => {
-  const text = formatStatus({
-    settings: { ...baseConfig(), toolLoading: 'on-demand' },
-    registered: [{ service: 'cvm', serverName: 'tencent_cvm' }],
-    skipped: [{ service: 'cos', serverName: 'tencent_cos', reason: 'config.cosBucket must be set before enabling COS' }],
-    live: [{ name: 'tencent_cvm', status: { state: 'connected', toolCount: 34 } }],
+test('collects structured status shared by the tool and Web UI without secret values', async () => {
+  const settings = baseConfig()
+  const status = await collectStatus({
+    settings,
+    registered: [
+      { service: 'cvm', serverName: 'tencent_cvm' },
+      { service: 'tat', serverName: 'tencent_tat' },
+    ],
+    skipped: [{
+      service: 'cos',
+      serverName: 'tencent_cos',
+      reason: 'config.cosBucket must be set before enabling COS',
+      code: 'cosBucketMissing',
+      detail: null,
+    }],
+    mcpManager: {
+      list: () => [
+        { name: 'tencent_cvm', status: { state: 'connected', toolCount: 34 } },
+        { name: 'tencent_tat', status: { state: 'waiting-credentials', lastError: 'credential is not configured' } },
+        { name: 'unrelated', status: { state: 'connected', toolCount: 1 } },
+      ],
+    },
     credentials: {
-      secretId: { ref: 'TENCENTCLOUD_SECRET_ID', configured: true, source: 'store' },
-      secretKey: { ref: 'TENCENTCLOUD_SECRET_KEY', configured: true, source: 'store' },
+      describe: async (ref) => ref === 'TENCENTCLOUD_SECRET_ID'
+        ? { configured: true, source: 'store' }
+        : { configured: false },
     },
   })
+  assert.equal(status.region, 'ap-guangzhou')
+  assert.equal(status.toolLoading, 'on-demand')
+  assert.deepEqual(status.credentials.secretId, {
+    ref: 'TENCENTCLOUD_SECRET_ID',
+    configured: true,
+    source: 'store',
+  })
+  assert.deepEqual(status.credentials.secretKey, {
+    ref: 'TENCENTCLOUD_SECRET_KEY',
+    configured: false,
+  })
+  assert.equal(status.servers.length, 2)
+  assert.deepEqual(status.servers[0], {
+    service: 'cvm',
+    serverName: 'tencent_cvm',
+    state: 'connected',
+    summary: 'connected (34 tools)',
+    toolCount: 34,
+  })
+  assert.equal(status.servers[1].state, 'waiting-credentials')
+  assert.equal(status.servers[1].summary, 'waiting for credentials')
+  assert.equal(status.skipped[0].reason, 'config.cosBucket must be set before enabling COS')
+  assert.equal(status.skipped[0].code, 'cosBucketMissing')
+
+  const text = formatStatus(status)
   assert.match(text, /cvm \(tencent_cvm\): connected \(34 tools\)/)
   assert.match(text, /Skipped services/)
   assert.match(text, /load_tools/)
   assert.doesNotMatch(text, /test-dummy/)
+
+  const response = createStatusResponse(status)
+  assert.equal(response.status, 200)
+  assert.equal(response.headers.get('content-type'), 'application/json; charset=utf-8')
+  assert.equal(response.headers.get('cache-control'), 'no-store')
+  assert.equal(response.headers.get('x-content-type-options'), 'nosniff')
+  assert.deepEqual(await response.json(), status)
 })
 
 test('describes connection states concisely', () => {
@@ -163,6 +216,7 @@ test('registers enabled servers, skips failures, and disposes registrations', ()
   assert.deepEqual(result.registered.map((item) => item.serverName), ['tencent_cvm'])
   assert.equal(result.skipped.length, 2)
   assert.match(result.skipped[0].reason, /name already exists/)
+  assert.equal(result.skipped[0].code, 'registrationFailed')
   assert.match(result.skipped[1].reason, /cosBucket/)
   result.dispose()
   assert.deepEqual(disposed, ['tencent_cvm'])

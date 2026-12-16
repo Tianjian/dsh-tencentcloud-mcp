@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Tencent Cloud official MCP",
-    "description": "Connects DeepSeek Harness to official Tencent Cloud MCP servers (CVM, TAT, Lighthouse, COS, AS) using SecretId/SecretKey from the credential store. Adds a tencentcloud_status tool and exposes each enabled server's official tools as mcp__tencent_* tools."
+    "description": "Connects DeepSeek Harness to official Tencent Cloud MCP servers (CVM, TAT, Lighthouse, COS, AS) using SecretId/SecretKey from the credential store. Adds a Tencent Cloud panel to the Web UI left sidebar, a tencentcloud_status tool, and exposes each enabled server's official tools as mcp__tencent_* tools."
   }
 }

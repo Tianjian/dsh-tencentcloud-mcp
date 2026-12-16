@@ -18,7 +18,7 @@ npm test
 npm pack --dry-run
 ```
 
-Before opening a pull request:
+The browser half in `client.js` is plain JavaScript loaded through the DSH client module format; its registration and dictionaries are covered by `test/client.test.mjs`. Before opening a pull request:
 
 1. Add or update tests for behavior changes in `test/`.
 2. Keep `lib/tencent.js` free of DSH-only imports and keep `index.js` focused on DSH wiring.

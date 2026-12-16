@@ -4,6 +4,24 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-16
+
+### Added
+
+- Browser UI: a `Tencent Cloud` entry in the Web UI left sidebar and a main panel showing credential availability, region, tool-loading mode, live official MCP server state, tool counts, and skipped services.
+- Authenticated Host status route `GET /api/tencentcloud-mcp/status` returning the same structured status snapshot used by `tencentcloud_status`, with no secret values.
+- Client-side locale dictionaries for English and Chinese and client bundle unit tests.
+- `collectStatus` and `createStatusResponse` helpers shared by the tool and the Web UI route.
+- Structured skip codes/detail so the Web UI can localize missing-executable, missing-COS-bucket, and registration-failure messages.
+
+### Changed
+
+- `tencentcloud_status` now renders from the shared structured status snapshot.
+- Added the `./client` export and `dsh.client` manifest metadata (`platform: web`, sidebar/layout/locale injection) for browser loading at DSH 0.3.0-rc.2.
+- The status route is restricted to authenticated owner peers.
+- Panel id/`main` key is the package-prefixed `tencentcloud-mcp` and sidebar order is 25 to avoid collisions or ties with built-in panels.
+- UI hardening: 8-second fetch timeout so a hung request cannot block polling, distinct 401/403 messages, no disabled Refresh button while loading, last-updated and stale-data markers, and an `aria-live` status region.
+
 ## [0.1.1] - 2026-12-16
 
 ### Changed
@@ -32,6 +50,7 @@ Initial release.
 - Pins `mcp<2` for the official Python CVM/TAT/AS packages to work around their incompatibility with PyPI `mcp` 2.x.
 - Adds plugin metadata in English and Chinese, an icon, unit tests, and a GitHub Actions test workflow.
 
-[Unreleased]: https://github.com/Tianjian/dsh-tencentcloud-mcp/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/Tianjian/dsh-tencentcloud-mcp/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/Tianjian/dsh-tencentcloud-mcp/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/Tianjian/dsh-tencentcloud-mcp/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/Tianjian/dsh-tencentcloud-mcp/releases/tag/v0.1.0

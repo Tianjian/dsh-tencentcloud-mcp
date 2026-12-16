@@ -2,6 +2,8 @@ import { defineTool } from '@deepseek-ai/dsh-tools'
 import Schema from '@deepseek-ai/schemastery'
 import {
   buildServerDefinitions,
+  collectStatus,
+  createStatusResponse,
   formatStatus,
   GUIDANCE,
   registerOfficialServers,
@@ -66,36 +68,41 @@ export function apply(ctx, rawConfig) {
       render: (_args, value) => [{ type: 'text', text: value }],
     },
     async execute() {
-      const credentials = {}
-      for (const [field, ref] of [
-        ['secretId', settings.secretIdRef],
-        ['secretKey', settings.secretKeyRef],
-      ]) {
-        try {
-          const info = await ctx.credentials.describe(ref)
-          credentials[field] = {
-            ref,
-            configured: Boolean(info?.configured),
-            ...(info?.source ? { source: info.source } : {}),
-          }
-        } catch (error) {
-          credentials[field] = {
-            ref,
-            configured: false,
-            error: error instanceof Error ? error.message : String(error),
-          }
-        }
-      }
-      const live = ctx.mcpManager.list()
-      return formatStatus({
+      const status = await collectStatus({
         settings,
         registered: registration?.registered ?? [],
         skipped: registration?.skipped ?? [],
-        live,
-        credentials,
+        mcpManager: ctx.mcpManager,
+        credentials: ctx.credentials,
       })
+      return formatStatus(status)
     },
   })
 
   ctx.effect(() => ctx.tools.register(statusTool), 'tencentcloud-mcp: status tool')
+
+  ctx.inject(['webServer'], (scope) => {
+    scope.effect(() => scope.webServer.register({
+      kind: 'exact',
+      path: '/api/tencentcloud-mcp/status',
+      auth: 'required',
+      resource: async (_request, peer) => {
+        // Keep this local-admin status view owner-only, matching other
+        // authenticated Host control routes.
+        if (peer === undefined || peer.principal?.kind !== 'owner') {
+          return new Response('forbidden', {
+            status: 403,
+            headers: { 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' },
+          })
+        }
+        return createStatusResponse(await collectStatus({
+          settings,
+          registered: registration?.registered ?? [],
+          skipped: registration?.skipped ?? [],
+          mcpManager: ctx.mcpManager,
+          credentials: ctx.credentials,
+        }))
+      },
+    }), 'tencentcloud-mcp: status route')
+  })
 }
