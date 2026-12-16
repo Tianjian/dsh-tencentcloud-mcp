@@ -1,0 +1,23 @@
+# dsh-tencentcloud-mcp bundle patch.
+# Inserts the Host plugin row. Config fields are documented in README.md; the
+# defaults enable the three compute/operations servers and keep COS/AS opt-in.
+- insert:
+    - id: tencentcloud-mcp
+      name: dsh-tencentcloud-mcp
+      config:
+        region: ap-guangzhou
+        enableCvm: true
+        enableTat: true
+        enableLighthouse: true
+        enableCos: false
+        enableAs: false
+        cosBucket: ''
+        cosDatasetName: ''
+        cosRegion: ''
+        toolLoading: on-demand
+        secretIdRef: TENCENTCLOUD_SECRET_ID
+        secretKeyRef: TENCENTCLOUD_SECRET_KEY
+        uvxPath: uvx
+        npxPath: npx
+        startupTimeoutMs: 90000
+        announceToAgent: true
