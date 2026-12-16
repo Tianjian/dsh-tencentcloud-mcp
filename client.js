@@ -35,7 +35,22 @@ window.__ModuleLoader__.load({
       'source': 'Source',
       'credentialsHint': 'Enter values above to save them in the DSH credential store. You can also set both refs in ~/.dsh/.credentials.yaml or export them before starting DSH; servers connect automatically when both are available.',
       'credentialsPrivacy': 'Secret values go only to the DSH credential store and are never displayed again.',
-      'openConsole': 'Get SecretId / SecretKey in Tencent Cloud console',
+      'credentialsBootstrap': 'Bootstrap credentials',
+      'secretIdBootstrap': 'Bootstrap SecretId',
+      'secretKeyBootstrap': 'Bootstrap SecretKey',
+      'credentialsHintSts': 'STS mode uses these bootstrap CAM credentials only to call sts:AssumeRole. Use a dedicated programmatic CAM user with only sts:AssumeRole permission and never a root-account key. Short-lived role credentials are managed automatically.',
+      'stsTitle': 'STS temporary credentials',
+      'stsRole': 'Role ARN',
+      'stsExpires': 'Expires',
+      'stsLastRefresh': 'Last refreshed',
+      'stsLastError': 'Last error',
+      'stsHint': 'The plugin mints short-lived credentials with STS AssumeRole and refreshes them in the DSH credential store. Temporary credential values are never shown in status.',
+      'stsStateIdle': 'Not started',
+      'stsStateWaiting': 'Waiting for bootstrap credentials',
+      'stsStateRequesting': 'Requesting temporary credentials',
+      'stsStateActive': 'Active',
+      'stsStateError': 'Refresh failed',
+      'openConsole': 'Open Tencent Cloud CAM API key management',
       'opensInNewTab': 'Opens in a new tab',
       'enterSecretId': 'Enter SecretId',
       'enterSecretKey': 'Enter SecretKey',
@@ -79,6 +94,7 @@ window.__ModuleLoader__.load({
       'skip.missingExecutable': 'Required executable was not found',
       'skip.cosBucketMissing': 'Set cosBucket before enabling COS',
       'skip.registrationFailed': 'Server registration failed',
+      'skip.stsUnsupported': 'This pinned upstream server does not support STS temporary credentials',
       'skip.unknown': 'Service was not registered',
       'source.file': 'Credential store',
       'source.env': 'Launch environment',
@@ -105,7 +121,22 @@ window.__ModuleLoader__.load({
       'source': '来源',
       'credentialsHint': '可直接在上方输入并保存到 DSH 凭据库。也可以在 ~/.dsh/.credentials.yaml 中配置这两个 ref，或在启动 DSH 前导出环境变量；两项都可用后服务会自动连接。',
       'credentialsPrivacy': '凭据值只写入 DSH 凭据库，保存后不会再次显示。',
-      'openConsole': '前往腾讯云控制台获取 SecretId / SecretKey',
+      'credentialsBootstrap': '引导凭据',
+      'secretIdBootstrap': '引导 SecretId',
+      'secretKeyBootstrap': '引导 SecretKey',
+      'credentialsHintSts': 'STS 模式仅使用这组引导凭据调用 sts:AssumeRole。请使用仅授予 sts:AssumeRole 的专用编程 CAM 子用户，绝不使用主账号密钥。短期角色凭据由插件自动管理。',
+      'stsTitle': 'STS 临时凭证',
+      'stsRole': '角色 ARN',
+      'stsExpires': '过期时间',
+      'stsLastRefresh': '最近刷新',
+      'stsLastError': '最近错误',
+      'stsHint': '插件通过 STS AssumeRole 获取短期凭据并在 DSH 凭据库中刷新；状态中不会显示任何临时凭据值。',
+      'stsStateIdle': '尚未启动',
+      'stsStateWaiting': '等待引导凭据',
+      'stsStateRequesting': '正在申请临时凭据',
+      'stsStateActive': '有效',
+      'stsStateError': '刷新失败',
+      'openConsole': '打开腾讯云 CAM API 密钥管理',
       'opensInNewTab': '在新标签页打开',
       'enterSecretId': '输入 SecretId',
       'enterSecretKey': '输入 SecretKey',
@@ -149,6 +180,7 @@ window.__ModuleLoader__.load({
       'skip.missingExecutable': '未找到所需可执行文件',
       'skip.cosBucketMissing': '启用 COS 前需要设置 cosBucket',
       'skip.registrationFailed': '服务注册失败',
+      'skip.stsUnsupported': '当前固定的上游服务版本不支持 STS 临时凭据',
       'skip.unknown': '服务未注册',
       'source.file': '凭据库',
       'source.env': '启动环境',
@@ -182,10 +214,26 @@ window.__ModuleLoader__.load({
       failed: 'error',
     }
 
+    const STS_STATE_KEYS = {
+      idle: 'stsStateIdle',
+      'waiting-credentials': 'stsStateWaiting',
+      requesting: 'stsStateRequesting',
+      active: 'stsStateActive',
+      error: 'stsStateError',
+    }
+
+    const STS_STATE_TONES = {
+      active: 'success',
+      'waiting-credentials': 'warn',
+      requesting: 'warn',
+      error: 'error',
+    }
+
     const SKIP_KEYS = {
       missingExecutable: 'skip.missingExecutable',
       cosBucketMissing: 'skip.cosBucketMissing',
       registrationFailed: 'skip.registrationFailed',
+      stsUnsupported: 'skip.stsUnsupported',
     }
 
     const CSS = `
@@ -493,6 +541,39 @@ window.__ModuleLoader__.load({
           : null)
     }
 
+    function renderStsStatus(sts, t) {
+      const state = typeof sts.state === 'string' && Object.prototype.hasOwnProperty.call(STS_STATE_KEYS, sts.state)
+        ? sts.state
+        : 'idle'
+      const tone = STS_STATE_TONES[state] ?? 'idle'
+      const expires = Number.isFinite(sts.expiresAt) ? new Date(sts.expiresAt).toLocaleString() : ''
+      const refreshed = Number.isFinite(sts.lastRefreshAt) ? new Date(sts.lastRefreshAt).toLocaleString() : ''
+      const error = typeof sts.lastError === 'string' && sts.lastError !== '' ? sts.lastError : ''
+      return h('section', { className: 'dsh-tc-card', key: 'sts-status' },
+        h('div', { className: 'dsh-tc-section-head' },
+          h('h2', { className: 'dsh-tc-section-title' }, t('stsTitle')),
+          h('span', { className: `dsh-tc-badge dsh-tc-badge-${tone}` },
+            h('span', { className: 'dsh-tc-dot' }),
+            t(STS_STATE_KEYS[state]))),
+        h('div', { className: 'dsh-tc-row' },
+          h('span', { className: 'dsh-tc-label' }, t('stsRole')),
+          h('code', { className: 'dsh-tc-code' }, String(sts.roleArn ?? ''))),
+        expires !== ''
+          ? h('div', { className: 'dsh-tc-row' },
+              h('span', { className: 'dsh-tc-label' }, t('stsExpires')),
+              h('span', { className: 'dsh-tc-detail' }, expires))
+          : null,
+        refreshed !== ''
+          ? h('div', { className: 'dsh-tc-row' },
+              h('span', { className: 'dsh-tc-label' }, t('stsLastRefresh')),
+              h('span', { className: 'dsh-tc-detail' }, refreshed))
+          : null,
+        error !== ''
+          ? h('p', { className: 'dsh-tc-detail', role: 'alert' }, `${t('stsLastError')}: ${error}`)
+          : null,
+        h('p', { className: 'dsh-tc-hint' }, t('stsHint')))
+    }
+
     function renderServer(server, t) {
       const state = typeof server.state === 'string' && Object.prototype.hasOwnProperty.call(STATE_KEYS, server.state)
         ? server.state
@@ -593,6 +674,10 @@ window.__ModuleLoader__.load({
       const credentials = data && typeof data.credentials === 'object' && data.credentials !== null
         ? data.credentials
         : {}
+      const sts = data && typeof data.sts === 'object' && data.sts !== null && data.sts.enabled === true
+        ? data.sts
+        : null
+      const stsEnabled = sts !== null
       const bothConfigured = Boolean(credentials.secretId && credentials.secretId.configured
         && credentials.secretKey && credentials.secretKey.configured)
       const updatedText = updatedAt === null ? '' : new Date(updatedAt).toLocaleTimeString()
@@ -636,7 +721,7 @@ window.__ModuleLoader__.load({
                     updatedAt !== null ? h('span', null, `${t('lastUpdated')}: ${updatedText}`) : null),
                   h('section', { className: 'dsh-tc-card' },
                     h('div', { className: 'dsh-tc-section-head' },
-                      h('h2', { className: 'dsh-tc-section-title' }, t('credentials')),
+                      h('h2', { className: 'dsh-tc-section-title' }, t(stsEnabled ? 'credentialsBootstrap' : 'credentials')),
                       h('a', {
                         className: 'dsh-tc-link',
                         href: CREDENTIAL_CONSOLE_URL,
@@ -648,7 +733,7 @@ window.__ModuleLoader__.load({
                       h('span', { className: 'dsh-tc-sr' }, ` (${t('opensInNewTab')})`))),
                     h(CredentialRow, {
                       key: 'secretId',
-                      label: 'SecretId',
+                      label: t(stsEnabled ? 'secretIdBootstrap' : 'secretId'),
                       field: 'secretId',
                       info: credentials.secretId,
                       t,
@@ -658,7 +743,7 @@ window.__ModuleLoader__.load({
                     }),
                     h(CredentialRow, {
                       key: 'secretKey',
-                      label: 'SecretKey',
+                      label: t(stsEnabled ? 'secretKeyBootstrap' : 'secretKey'),
                       field: 'secretKey',
                       info: credentials.secretKey,
                       t,
@@ -666,10 +751,14 @@ window.__ModuleLoader__.load({
                       clearCredential,
                       onChanged: onCredentialsChanged,
                     }),
-                    !bothConfigured
+                    !stsEnabled && !bothConfigured
                       ? h('p', { className: 'dsh-tc-hint' }, t('credentialsHint'))
                       : null,
+                    stsEnabled
+                      ? h('p', { className: 'dsh-tc-hint' }, t('credentialsHintSts'))
+                      : null,
                     h('p', { className: 'dsh-tc-hint' }, t('credentialsPrivacy'))),
+                  sts !== null ? renderStsStatus(sts, t) : null,
                   h('section', { className: 'dsh-tc-card' },
                     h('h2', { className: 'dsh-tc-section-title' }, t('servers')),
                     Array.isArray(data.servers) && data.servers.length > 0

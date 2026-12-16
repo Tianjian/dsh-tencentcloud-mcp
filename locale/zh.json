@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "腾讯云官方 MCP",
-    "description": "使用 DSH 凭据库中的腾讯云 SecretId/SecretKey 接入腾讯云官方 MCP Server（CVM、TAT、轻量应用服务器 Lighthouse、对象存储 COS、弹性伸缩 AS）。在 Web UI 左侧边栏提供腾讯云状态与凭据配置面板，提供 tencentcloud_status 状态检查工具，并以 mcp__tencent_* 前缀提供各服务官方工具。"
+    "description": "通过 DSH 凭据库接入腾讯云官方 MCP Server（CVM、TAT、轻量应用服务器 Lighthouse、对象存储 COS、弹性伸缩 AS），支持静态凭据或 STS AssumeRole 短期角色凭据自动刷新。在 Web UI 左侧边栏提供腾讯云状态、STS 刷新状态与引导凭据配置面板，提供 tencentcloud_status 状态检查工具，并以 mcp__tencent_* 前缀提供各服务官方工具。"
   }
 }

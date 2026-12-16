@@ -4,6 +4,25 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-16
+
+### Added
+
+- Optional STS AssumeRole authentication (`stsRoleArn`, `stsRoleSessionName`, `stsDurationSeconds`, `stsRefreshBeforeSeconds`). The Host signs `AssumeRole` with TC3-HMAC-SHA256, caches role-scoped temporary credentials in separate DSH credential references, refreshes them before expiry, retries transient refresh failures, and re-exchanges when bootstrap credentials change.
+- Non-secret STS state in `tencentcloud_status` and the Web UI panel, including localized role/expiry/last-refresh/last-error labels and bootstrap-credential guidance. Temporary credentials are never returned by status or logs.
+- Bundled Python compatibility hook for pinned CVM/TAT/AS packages that omit the STS token argument. Lighthouse receives `TENCENTCLOUD_TOKEN` directly; COS is skipped with `stsUnsupported` because pinned `cos-mcp@1.1.1` does not forward a token.
+- `docs/STS.md`: feasibility analysis based on Tencent Cloud security/STS guidance, upstream compatibility matrix, threat model, verification notes, and setup overview.
+
+### Changed
+
+- `secretIdRef`/`secretKeyRef` act as bootstrap-only references when STS is enabled; MCP subprocess environments receive only templates for the derived temporary refs.
+- README, security model, locale metadata, and bundle defaults document STS mode, its limitations, and official security recommendations against root-account keys.
+
+### Fixed
+
+- Declare the DSH Host peer packages used by the linked checkout so local/profile installation resolves `@deepseek-ai/dsh-tools` and `@deepseek-ai/schemastery`.
+- Resolve Windows executables through `PATHEXT` (for example `uvx` to `uvx.exe`), with tests.
+
 ## [0.3.1] - 2026-12-16
 
 ### Added

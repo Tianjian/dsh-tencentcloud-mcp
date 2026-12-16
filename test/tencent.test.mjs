@@ -10,10 +10,12 @@ import {
   describeServerStatus,
   formatStatus,
   OFFICIAL_PACKAGES,
+  PYTHON_STS_SHIM_DIR,
   registerOfficialServers,
   resolveExecutable,
   validateConfig,
 } from '../lib/tencent.js'
+import { STS_CREDENTIAL_REFS } from '../lib/sts.js'
 
 const baseConfig = () => validateConfig({
   region: 'ap-guangzhou',
@@ -36,9 +38,16 @@ const baseConfig = () => validateConfig({
 
 test('validates config and rejects malformed credential refs', () => {
   assert.equal(baseConfig().region, 'ap-guangzhou')
+  assert.equal(baseConfig().stsRoleArn, '')
   assert.throws(() => validateConfig({ secretIdRef: 'bad-ref' }), /secretIdRef/)
   assert.throws(() => validateConfig({ toolLoading: 'lazy' }), /toolLoading/)
   assert.throws(() => validateConfig({ region: '   ' }), /region/)
+  assert.throws(() => validateConfig({ stsRoleSessionName: 'x' }), /stsRoleSessionName/)
+  assert.throws(() => validateConfig({ stsRoleSessionName: 'invalid session' }), /stsRoleSessionName/)
+  assert.throws(() => validateConfig({ stsDurationSeconds: 899 }), /stsDurationSeconds/)
+  assert.throws(() => validateConfig({ stsDurationSeconds: 3600.5 }), /stsDurationSeconds/)
+  assert.throws(() => validateConfig({ stsRefreshBeforeSeconds: 10 }), /stsRefreshBeforeSeconds/)
+  assert.throws(() => validateConfig({ stsRefreshBeforeSeconds: 3600 }), /stsRefreshBeforeSeconds/)
 })
 
 test('builds official server definitions with credential templates', () => {
@@ -51,11 +60,39 @@ test('builds official server definitions with credential templates', () => {
   assert.equal(byService.cvm.env.TENCENTCLOUD_SECRET_ID, '${credential:TENCENTCLOUD_SECRET_ID}')
   assert.equal(byService.cvm.env.TENCENTCLOUD_SECRET_KEY, '${credential:TENCENTCLOUD_SECRET_KEY}')
   assert.equal(byService.cvm.env.TENCENTCLOUD_REGION, 'ap-guangzhou')
+  assert.equal('TENCENTCLOUD_TOKEN' in byService.cvm.env, false)
+  assert.equal('PYTHONPATH' in byService.cvm.env, false)
   assert.equal(byService.cvm.skipReason, null)
   assert.equal(byService.cos.enabled, false)
   assert.deepEqual(byService.lighthouse.args, ['-y', OFFICIAL_PACKAGES.lighthouse])
   assert.match(OFFICIAL_PACKAGES.cvm, /^mcp-server-cvm==\d/)
   assert.match(OFFICIAL_PACKAGES.cos, /^cos-mcp@\d/)
+})
+
+test('STS mode uses separate temporary refs, passes the session token, and keeps bootstrap refs private', () => {
+  const settings = validateConfig({
+    ...baseConfig(),
+    stsRoleArn: 'qcs::cam::uin/100000000001:roleName/mcp-role',
+    enableCos: true,
+    cosBucket: 'bucket-123456',
+  })
+  const defs = buildServerDefinitions(settings, { path: process.env.PATH, execPath: process.execPath })
+  const byService = Object.fromEntries(defs.map((def) => [def.service, def]))
+  for (const service of ['cvm', 'tat', 'as']) {
+    const definition = byService[service]
+    assert.equal(definition.env.TENCENTCLOUD_SECRET_ID, `\${credential:${STS_CREDENTIAL_REFS.secretId}}`)
+    assert.equal(definition.env.TENCENTCLOUD_SECRET_KEY, `\${credential:${STS_CREDENTIAL_REFS.secretKey}}`)
+    assert.equal(definition.env.TENCENTCLOUD_TOKEN, `\${credential:${STS_CREDENTIAL_REFS.token}}`)
+    assert.equal(definition.env.PYTHONPATH, PYTHON_STS_SHIM_DIR)
+  }
+  assert.equal(byService.lighthouse.env.TENCENTCLOUD_TOKEN, `\${credential:${STS_CREDENTIAL_REFS.token}}`)
+  assert.equal('PYTHONPATH' in byService.lighthouse.env, false)
+  assert.equal(byService.cos.skipCode, 'stsUnsupported')
+  assert.match(byService.cos.skipReason, /cos-mcp@1\.1\.1/)
+  const serialized = JSON.stringify(defs)
+  assert.equal(serialized.includes('${credential:TENCENTCLOUD_SECRET_ID}'), false)
+  assert.equal(serialized.includes('${credential:TENCENTCLOUD_SECRET_KEY}'), false)
+  assert.equal(serialized.includes('BOOTSTRAP'), false)
 })
 
 test('enabling COS requires a bucket and passes secrets through env, not argv', () => {
@@ -194,6 +231,39 @@ test('collects structured status shared by the tool and Web UI without secret va
   assert.equal(response.headers.get('cache-control'), 'no-store')
   assert.equal(response.headers.get('x-content-type-options'), 'nosniff')
   assert.deepEqual(await response.json(), status)
+
+  const sts = {
+    enabled: true,
+    state: 'active',
+    roleArn: 'qcs::cam::uin/100000000001:roleName/mcp-role',
+    roleSessionName: 'dsh-tencentcloud-mcp',
+    durationSeconds: 3600,
+    refreshBeforeSeconds: 300,
+    expiresAt: Date.UTC(2026, 11, 16, 13, 0, 0),
+    lastRefreshAt: Date.UTC(2026, 11, 16, 12, 0, 0),
+  }
+  const stsStatus = await collectStatus({
+    settings,
+    registered: [],
+    skipped: [],
+    mcpManager: { list: () => [] },
+    credentials: {
+      describe: async () => ({ configured: true, source: 'file' }),
+    },
+    sts,
+  })
+  assert.deepEqual(stsStatus.sts, sts)
+  const stsText = formatStatus(stsStatus)
+  assert.match(stsText, /Credential mode: STS AssumeRole/)
+  assert.match(stsText, /STS role: qcs::cam::uin\/100000000001:roleName\/mcp-role/)
+  assert.match(stsText, /STS credentials: active, expires 2026-12-16T13:00:00\.000Z/)
+  assert.match(stsText, /Bootstrap SecretId ref \(TENCENTCLOUD_SECRET_ID\): configured \(source: file\)/)
+  assert.doesNotMatch(stsText, /TMP_ID|TMP_KEY|token=/i)
+
+  assert.equal(
+    formatStatus({ ...stsStatus, sts: { ...sts, state: 'error', lastError: 'UnauthorizedOperation: denied' } }).includes('refresh failed (UnauthorizedOperation: denied)'),
+    true,
+  )
 })
 
 test('describes connection states concisely', () => {

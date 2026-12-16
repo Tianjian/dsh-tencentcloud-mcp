@@ -8,3 +8,5 @@ pnpm-debug.log*
 .env.*
 coverage/
 .out/
+__pycache__/
+*.pyc

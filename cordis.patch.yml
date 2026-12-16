@@ -21,3 +21,7 @@
         npxPath: npx
         startupTimeoutMs: 90000
         announceToAgent: true
+        stsRoleArn: ''
+        stsRoleSessionName: dsh-tencentcloud-mcp
+        stsDurationSeconds: 3600
+        stsRefreshBeforeSeconds: 300

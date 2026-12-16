@@ -10,7 +10,7 @@ Thanks for considering a contribution to `dsh-tencentcloud-mcp`.
 
 ## Development workflow
 
-The plugin is plain ESM with no build step and no npm runtime dependencies. Pure helpers live in `lib/tencent.js` so they can be unit-tested with Node's built-in test runner.
+The plugin is plain ESM with no build step and no npm runtime dependencies. Pure helpers live in `lib/tencent.js` and `lib/sts.js` so they can be unit-tested with Node's built-in test runner. The STS token hook for the pinned Python MCP servers is in `lib/python-sts/sitecustomize.py`; keep it limited to filling an omitted token and remove it once upstream forwards the token itself.
 
 ```sh
 npm run check
@@ -46,6 +46,8 @@ dsh plugin --profile web add /absolute/path/to/dsh-tencentcloud-mcp
 ```
 
 Then call `tencentcloud_status` and confirm the enabled services are registered. If you use test credentials, store them only in a temporary credential-store layer or environment and remove them afterwards; never commit credentials, `.env` files, or `~/.dsh/.credentials.yaml` contents.
+
+Never test STS settings with a real root-account key. Use a disposable least-privilege CAM sub-user/role and remove the derived `TENCENTCLOUD_MCP_STS_*` entries if you stop testing while credentials are still valid.
 
 ## Security and secrets
 

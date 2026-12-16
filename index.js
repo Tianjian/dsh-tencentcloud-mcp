@@ -9,6 +9,7 @@ import {
   registerOfficialServers,
   validateConfig,
 } from './lib/tencent.js'
+import { StsCredentialManager } from './lib/sts.js'
 
 export const name = 'tencentcloud-mcp'
 export const inject = ['tools', 'mcpManager', 'credentials']
@@ -30,6 +31,10 @@ export const Config = Schema.object({
   npxPath: Schema.string().default('npx').description('npx executable name or absolute path used for Lighthouse and COS.'),
   startupTimeoutMs: Schema.number().min(1000).max(600000).default(90000).description('Per-server startup timeout in milliseconds.'),
   announceToAgent: Schema.boolean().default(true).description('Add Tencent Cloud MCP usage guidance to the system prompt while the status tool is available.'),
+  stsRoleArn: Schema.string().default('').description('CAM role ARN to assume through STS. Non-empty enables short-lived role credentials; empty keeps static credentials.'),
+  stsRoleSessionName: Schema.string().default('dsh-tencentcloud-mcp').description('RoleSessionName sent to STS AssumeRole (2-128 characters).'),
+  stsDurationSeconds: Schema.number().min(900).max(43200).default(3600).description('Requested lifetime of each STS credential, in seconds (900-43200).'),
+  stsRefreshBeforeSeconds: Schema.number().min(30).max(43170).default(300).description('Refresh STS credentials this many seconds before expiry.'),
 })
 
 /**
@@ -45,11 +50,24 @@ export function apply(ctx, rawConfig) {
     execPath: process.execPath,
   })
   let registration
+  const sts = settings.stsRoleArn === ''
+    ? undefined
+    : new StsCredentialManager({ credentials: ctx.credentials, settings })
 
   ctx.effect(() => {
     registration = registerOfficialServers(ctx.mcpManager, definitions, settings)
     return () => registration?.dispose()
   }, 'tencentcloud-mcp: official MCP servers')
+
+  if (sts !== undefined) {
+    ctx.effect(() => {
+      void sts.start()
+      return () => sts.dispose()
+    }, 'tencentcloud-mcp: STS credential refresh')
+    ctx.on('credentials/reference-updated', (ref) => {
+      if (ref === settings.secretIdRef || ref === settings.secretKeyRef) sts.notifyBaseCredentialsChanged()
+    })
+  }
 
   const statusTool = defineTool({
     name: 'tencentcloud_status',
@@ -74,6 +92,7 @@ export function apply(ctx, rawConfig) {
         skipped: registration?.skipped ?? [],
         mcpManager: ctx.mcpManager,
         credentials: ctx.credentials,
+        sts: sts?.snapshot(),
       })
       return formatStatus(status)
     },
@@ -101,6 +120,7 @@ export function apply(ctx, rawConfig) {
           skipped: registration?.skipped ?? [],
           mcpManager: ctx.mcpManager,
           credentials: ctx.credentials,
+          sts: sts?.snapshot(),
         }))
       },
     }), 'tencentcloud-mcp: status route')
