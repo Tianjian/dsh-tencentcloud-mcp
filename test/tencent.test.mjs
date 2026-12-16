@@ -1,5 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { copyFileSync, mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import {
   buildServerDefinitions,
   collectStatus,
@@ -102,6 +105,29 @@ test('resolves executables from PATH and reports missing commands', () => {
   const resolved = resolveExecutable(process.execPath)
   assert.equal(resolved, process.execPath)
   assert.equal(resolveExecutable('definitely-not-a-real-command-xyz'), null)
+})
+
+test('resolves Windows commands through PATHEXT', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'dsh-tencentcloud-mcp-'))
+  try {
+    const executable = join(dir, 'sample-tool.exe')
+    copyFileSync(process.execPath, executable)
+    assert.equal(resolveExecutable('sample-tool', {
+      path: dir,
+      homedir: dir,
+      execPath: join(dir, 'missing-runtime'),
+      platform: 'win32',
+      pathExt: '.COM;.EXE;.BAT;.CMD',
+    }), executable)
+    assert.equal(resolveExecutable('sample-tool', {
+      path: dir,
+      homedir: dir,
+      execPath: join(dir, 'missing-runtime'),
+      platform: 'linux',
+    }), null)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
 })
 
 test('collects structured status shared by the tool and Web UI without secret values', async () => {
