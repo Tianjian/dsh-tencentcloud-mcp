@@ -124,12 +124,13 @@ mcp__tencent_cvm__DescribeInstances({ "Region": "ap-guangzhou" })
 插件会在 DSH Web UI 左侧边栏增加一个 **腾讯云** 入口（位于内置面板旁）。点击后打开腾讯云面板，页面可见时每 4 秒轮询需要认证的同源接口 `GET /api/tencentcloud-mcp/status`，展示：
 
 - SecretId 与 SecretKey 凭据引用是否已配置及其来源（不显示凭据值）；
+- 通过密码遮罩输入框设置或轮换 SecretId / SecretKey，调用 DSH 自带的 `credentials` Remote API 保存，带行内成功/失败反馈；对保存在凭据库中的值提供需二次确认的 **清除已保存值** 操作；
 - 当前地域与工具加载模式；
 - 每个已注册官方 MCP 服务的实时连接状态、工具数量和简短错误信息；
 - 被跳过的服务及原因；
 - 手动 **刷新** / **重试** 按钮。
 
-该接口要求已认证的 DSH owner Peer，返回与 `tencentcloud_status` 相同的结构化快照，不包含任何密钥。面板文案支持中英文。浏览器端通过 `dsh.client` 声明为 Web 平台模块；没有 Web server 或侧边栏的 Headless/SDK profile 仍可正常使用 Host 插件能力。
+状态接口要求已认证的 DSH owner Peer，返回与 `tencentcloud_status` 相同的结构化快照，不包含任何密钥。凭据写入使用 DSH 的 `credentials` Remote 命名空间（`set` / `unset`），不新增插件私有的密钥接口，由 DSH 负责凭据存储与访问控制。保存的凭据值不会返回浏览器，也不会再次显示；保存成功后输入框会清空。面板文案支持中英文。浏览器端通过 `dsh.client` 声明为 Web 平台模块；没有 Web server 或侧边栏的 Headless/SDK profile 仍可正常使用 Host 插件能力。
 
 ## 安全
 
@@ -138,13 +139,14 @@ mcp__tencent_cvm__DescribeInstances({ "Region": "ap-guangzhou" })
 - 凭据保留在 DSH 凭据库，通过 `${credential:...}` 模板解析；COS 凭据使用环境变量而非命令行参数。
 - `tencentcloud_status` 只报告凭据是否就绪和连接状态，不返回凭据值。
 - Web UI 面板读取仅限 owner、需要认证的同源接口 `GET /api/tencentcloud-mcp/status`，只返回同样的非敏感快照。
+- Web UI 中的凭据输入直接提交给 DSH 的 `credentials` Remote（`set`/`unset`）；插件不会记录、返回或在自身配置/状态数据中保存凭据值。
 - 官方 MCP Server 以当前 OS 用户的本地子进程运行，可执行该腾讯云凭据允许的任何操作；请使用最小权限的 CAM 子账号。
 - 不要在公开 issue 中包含 `SecretId`、`SecretKey`、token 或私有日志。
 
 ## 验证与限制
 
-- 自动化测试覆盖配置校验、服务定义与包版本固定、凭据模板构造（含 COS 仅通过环境变量传密钥）、可执行文件解析、服务注册/释放、共享状态收集/响应渲染，以及客户端模块的侧边栏/主面板注册和字典一致性。已在运行中的 DSH `0.3.0-rc.2` Web profile 安装激活，验证 DSH MCP 管理器能启动这些官方 MCP 服务，并在实时 Client 中检查侧边栏与主面板的 slot 注册。
-- Web UI 由 `client.js`（侧边栏入口和面板）与需要认证的 Host 状态接口组成；自动化测试不覆盖浏览器中的视觉渲染，升级后请在运行中的 DSH Web UI 里检查实际显示。
+- 自动化测试覆盖配置校验、服务定义与包版本固定、凭据模板构造（含 COS 仅通过环境变量传密钥）、可执行文件解析、服务注册/释放、共享状态收集/响应渲染、客户端模块的侧边栏/主面板注册和字典一致性，以及凭据 Remote 调用与失败映射（含错误截断和缺少 ref 的处理）。已在运行中的 DSH `0.3.0-rc.2` Web profile 安装激活，验证 DSH MCP 管理器能启动这些官方 MCP 服务，并在实时 Client 中检查侧边栏与主面板的 slot 注册。
+- Web UI 由 `client.js`（侧边栏入口和面板）与需要认证的 Host 状态接口组成，凭据写入委托给 DSH 的 `credentials` Remote；自动化测试不覆盖浏览器中的视觉渲染和凭据表单交互，升级后请在运行中的 DSH Web UI 里检查实际显示和表单操作。
 - 真实腾讯云 API 调用需要你自己的凭据，本环境未实际执行。写操作会作用于真实账号并可能计费。
 - 只注册官方 **stdio/本地** MCP Server。腾讯云 MCP 广场的云托管地址使用旧版 SSE（`https://mcp-api.tencent-cloud.com/sse/<token>`），而 DSH MCP 客户端只支持 `stdio` 与 `streamable-http`，因此仅提供 SSE 或仅提供 Go 源码的服务（例如 CLS、DNSPod 等）没有包含在内。
 - 官方包固定为已测试版本；升级后工具名与数量可能变化。升级请遵循 `CONTRIBUTING.md`，并在上游修复 `mcp` 依赖约束前保留 `--with 'mcp<2'`。

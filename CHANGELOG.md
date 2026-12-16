@@ -4,6 +4,22 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-16
+
+### Added
+
+- Credential configuration in the Web UI panel: the SecretId and SecretKey rows now provide masked password inputs, Save buttons, inline success/error feedback, and a confirmed "Clear stored value" action for values stored in the DSH credential store.
+- Credential writes go through DSH's own `ctx.remote.credentials.set/unset` Remote API; the plugin stores no secret in its configuration or status payload.
+- The panel refreshes the status snapshot immediately after a credential write and shows source/configured state from the shared Host route.
+- English and Chinese copy for the credential form, validation, privacy notice, and save/clear outcomes.
+- Accessibility: focus moves to the clear confirmation, Escape cancels it and restores focus, the input is linked to its feedback with `aria-invalid`/`aria-describedby`, and confirmation/cancel buttons carry field-specific labels.
+- Localized source labels for `project-env`/`user-env` layers and localized missing-reference errors.
+- Read-only credential providers (credentials snapshot `writable: false`) disable Save/Clear and show a localized notice; status snapshots now include `writable: false` when the provider reports it.
+
+### Changed
+
+- Client plugin now requires the `remote` and `remote.credentials` services and declares `@deepseek-ai/dsh-api-remotes` in `dsh.client.inject`.
+
 ## [0.2.0] - 2026-12-16
 
 ### Added
@@ -50,7 +66,8 @@ Initial release.
 - Pins `mcp<2` for the official Python CVM/TAT/AS packages to work around their incompatibility with PyPI `mcp` 2.x.
 - Adds plugin metadata in English and Chinese, an icon, unit tests, and a GitHub Actions test workflow.
 
-[Unreleased]: https://github.com/Tianjian/dsh-tencentcloud-mcp/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/Tianjian/dsh-tencentcloud-mcp/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/Tianjian/dsh-tencentcloud-mcp/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/Tianjian/dsh-tencentcloud-mcp/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/Tianjian/dsh-tencentcloud-mcp/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/Tianjian/dsh-tencentcloud-mcp/releases/tag/v0.1.0

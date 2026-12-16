@@ -32,7 +32,22 @@ window.__ModuleLoader__.load({
       'configured': 'Configured',
       'notConfigured': 'Not configured',
       'source': 'Source',
-      'credentialsHint': 'Save both refs in the DSH credential store (~/.dsh/.credentials.yaml) or export them before starting DSH. Servers connect automatically when both become available.',
+      'credentialsHint': 'Enter values above to save them in the DSH credential store. You can also set both refs in ~/.dsh/.credentials.yaml or export them before starting DSH; servers connect automatically when both are available.',
+      'credentialsPrivacy': 'Secret values go only to the DSH credential store and are never displayed again.',
+      'enterSecretId': 'Enter SecretId',
+      'enterSecretKey': 'Enter SecretKey',
+      'save': 'Save',
+      'saving': 'Saving…',
+      'saved': 'Saved',
+      'saveFailed': 'Could not save',
+      'clearStored': 'Clear stored value',
+      'confirmClear': 'Clear the stored credential?',
+      'confirm': 'Confirm',
+      'cancel': 'Cancel',
+      'clearing': 'Clearing…',
+      'cleared': 'Stored value cleared',
+      'clearFailed': 'Could not clear',
+      'inputRequired': 'Enter a value first',
       'servers': 'Official MCP servers',
       'noServers': 'No official MCP servers are registered.',
       'skipped': 'Skipped services',
@@ -64,6 +79,10 @@ window.__ModuleLoader__.load({
       'skip.unknown': 'Service was not registered',
       'source.file': 'Credential store',
       'source.env': 'Launch environment',
+      'source.projectEnv': 'Project .env',
+      'source.userEnv': 'User .env',
+      'error.missingRef': 'Credential reference unavailable',
+      'readOnlyCredential': 'Credentials are read-only in this deployment.',
       'lastUpdated': 'Last updated',
       'staleData': 'Showing the last successful status.',
       'statusUpdated': 'Status updated',
@@ -81,7 +100,22 @@ window.__ModuleLoader__.load({
       'configured': '已配置',
       'notConfigured': '未配置',
       'source': '来源',
-      'credentialsHint': '请把两个凭据引用保存到 DSH 凭据库（~/.dsh/.credentials.yaml），或在启动 DSH 前导出环境变量。两项都可用后服务会自动连接。',
+      'credentialsHint': '可直接在上方输入并保存到 DSH 凭据库。也可以在 ~/.dsh/.credentials.yaml 中配置这两个 ref，或在启动 DSH 前导出环境变量；两项都可用后服务会自动连接。',
+      'credentialsPrivacy': '凭据值只写入 DSH 凭据库，保存后不会再次显示。',
+      'enterSecretId': '输入 SecretId',
+      'enterSecretKey': '输入 SecretKey',
+      'save': '保存',
+      'saving': '保存中…',
+      'saved': '已保存',
+      'saveFailed': '保存失败',
+      'clearStored': '清除已保存值',
+      'confirmClear': '确认清除已保存的凭据？',
+      'confirm': '确认',
+      'cancel': '取消',
+      'clearing': '清除中…',
+      'cleared': '已清除已保存值',
+      'clearFailed': '清除失败',
+      'inputRequired': '请先输入凭据值',
       'servers': '官方 MCP 服务',
       'noServers': '没有已注册的官方 MCP 服务。',
       'skipped': '已跳过的服务',
@@ -113,6 +147,10 @@ window.__ModuleLoader__.load({
       'skip.unknown': '服务未注册',
       'source.file': '凭据库',
       'source.env': '启动环境',
+      'source.projectEnv': '项目 .env',
+      'source.userEnv': '用户 .env',
+      'error.missingRef': '凭据引用不可用',
+      'readOnlyCredential': '当前部署的凭据为只读。',
       'lastUpdated': '上次更新',
       'staleData': '显示上一次成功获取的状态。',
       'statusUpdated': '状态已更新',
@@ -163,12 +201,23 @@ window.__ModuleLoader__.load({
 .dsh-tc-section-title{margin:0 0 10px;font-size:13px;font-weight:500;color:var(--dsw-alias-label-secondary)}
 .dsh-tc-row{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:10px 0;border-top:0.5px solid var(--dsw-alias-border-l1)}
 .dsh-tc-row:first-of-type{border-top:0;padding-top:0}
+.dsh-tc-credential{padding:12px 0;border-top:0.5px solid var(--dsw-alias-border-l1)}
+.dsh-tc-credential:first-of-type{border-top:0;padding-top:0}
+.dsh-tc-credential .dsh-tc-row{border-top:0;padding:0}
 .dsh-tc-row-main{display:flex;flex-direction:column;gap:4px;min-width:0}
 .dsh-tc-label{font-weight:500}
 .dsh-tc-server-title{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .dsh-tc-code{font-family:var(--dsh-code-font-family,ui-monospace,SFMono-Regular,Menlo,monospace);font-size:12px;color:var(--dsw-alias-label-secondary);overflow-wrap:anywhere}
 .dsh-tc-detail{font-size:12px;color:var(--dsw-alias-label-secondary);overflow-wrap:anywhere}
 .dsh-tc-hint{margin:10px 0 0;padding-top:10px;border-top:0.5px solid var(--dsw-alias-border-l1);font-size:12px;color:var(--dsw-alias-label-secondary)}
+.dsh-tc-form{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px}
+.dsh-tc-input{flex:1 1 220px;min-width:0;height:32px;padding:0 10px;border:0.5px solid var(--dsw-alias-border-l2);border-radius:var(--dsw-radius-md,8px);background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);font:inherit;font-size:13px;box-sizing:border-box}
+.dsh-tc-input::placeholder{color:var(--dsw-alias-label-secondary)}
+.dsh-tc-input:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:1px}
+.dsh-tc-feedback{margin:6px 0 0;font-size:12px;overflow-wrap:anywhere}
+.dsh-tc-feedback-ok{color:var(--dsw-alias-state-success-primary)}
+.dsh-tc-feedback-error{color:var(--dsw-alias-state-error-primary)}
+.dsh-tc-clear-confirm{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px}
 .dsh-tc-badge{display:inline-flex;align-items:center;gap:6px;flex:none;padding:2px 9px;border-radius:999px;background:var(--dsw-alias-bg-layer-2);font-size:12px;line-height:18px;white-space:nowrap;color:var(--dsw-alias-label-secondary)}
 .dsh-tc-dot{width:6px;height:6px;border-radius:50%;background:currentColor;flex:none}
 .dsh-tc-badge-success{color:var(--dsw-alias-state-success-primary)}
@@ -232,6 +281,8 @@ window.__ModuleLoader__.load({
     function sourceLabel(source, t) {
       if (source === 'file') return t('source.file')
       if (source === 'env') return t('source.env')
+      if (source === 'project-env') return t('source.projectEnv')
+      if (source === 'user-env') return t('source.userEnv')
       return String(source)
     }
 
@@ -263,14 +314,90 @@ window.__ModuleLoader__.load({
       h('path', { d: 'M9.5 14h5m-1.5-1.5 1.5 1.5-1.5 1.5' }))
     }
 
-    function renderCredential(label, info, t) {
+    function CredentialRow(props) {
+      const { label, field, info, t, saveCredential, clearCredential, onChanged } = props
+      const [value, setValue] = useState('')
+      const [saving, setSaving] = useState(false)
+      const [clearing, setClearing] = useState(false)
+      const [confirmingClear, setConfirmingClear] = useState(false)
+      const [feedback, setFeedback] = useState(null)
+      const confirmRef = useRef(null)
+      const clearTriggerRef = useRef(null)
       const configured = Boolean(info && info.configured)
-      return h('div', { className: 'dsh-tc-row', key: label },
+      const writable = !(info && info.writable === false)
+      const canClear = writable && configured && info && info.source === 'file'
+      const refName = info && typeof info.ref === 'string' ? info.ref : ''
+      const inputId = `dsh-tc-input-${field}`
+      const feedbackId = `${inputId}-feedback`
+
+      useEffect(() => {
+        if (confirmingClear && confirmRef.current !== null) confirmRef.current.focus()
+      }, [confirmingClear])
+
+      const cancelClear = () => {
+        setConfirmingClear(false)
+        setTimeout(() => {
+          if (clearTriggerRef.current !== null) clearTriggerRef.current.focus()
+        }, 0)
+      }
+
+      const submit = async (event) => {
+        if (event && typeof event.preventDefault === 'function') event.preventDefault()
+        if (saving || clearing) return
+        const secret = value.trim()
+        if (secret === '') {
+          setFeedback({ kind: 'error', text: t('inputRequired') })
+          return
+        }
+        setSaving(true)
+        setFeedback(null)
+        let result
+        try {
+          result = await saveCredential(refName, secret)
+        } catch (error) {
+          result = { ok: false, message: error instanceof Error ? error.message : String(error) }
+        }
+        setSaving(false)
+        if (result && result.ok === true) {
+          setValue('')
+          setConfirmingClear(false)
+          setFeedback({ kind: 'ok', text: t('saved') })
+          if (typeof onChanged === 'function') onChanged()
+        } else {
+          const message = result && typeof result.message === 'string' ? result.message : ''
+          setFeedback({ kind: 'error', text: `${t('saveFailed')}${message !== '' ? `: ${message}` : ''}` })
+        }
+      }
+
+      const clear = async () => {
+        if (saving || clearing) return
+        setClearing(true)
+        setFeedback(null)
+        let result
+        try {
+          result = await clearCredential(refName)
+        } catch (error) {
+          result = { ok: false, message: error instanceof Error ? error.message : String(error) }
+        }
+        setClearing(false)
+        setConfirmingClear(false)
+        if (result && result.ok === true) {
+          setValue('')
+          setFeedback({ kind: 'ok', text: t('cleared') })
+          if (typeof onChanged === 'function') onChanged()
+        } else {
+          const message = result && typeof result.message === 'string' ? result.message : ''
+          setFeedback({ kind: 'error', text: `${t('clearFailed')}${message !== '' ? `: ${message}` : ''}` })
+        }
+      }
+
+      return h('div', { className: 'dsh-tc-credential' },
+        h('div', { className: 'dsh-tc-row' },
         h('div', { className: 'dsh-tc-row-main' },
           h('div', { className: 'dsh-tc-server-title' },
             h('span', { className: 'dsh-tc-label' }, label),
-            info && typeof info.ref === 'string' && info.ref !== ''
-              ? h('code', { className: 'dsh-tc-code' }, info.ref)
+            refName !== ''
+              ? h('code', { className: 'dsh-tc-code' }, refName)
               : null),
           info && typeof info.source === 'string' && info.source !== ''
             ? h('span', { className: 'dsh-tc-detail' }, `${t('source')}: ${sourceLabel(info.source, t)}`)
@@ -280,7 +407,80 @@ window.__ModuleLoader__.load({
             : null),
         h('span', { className: `dsh-tc-badge dsh-tc-badge-${configured ? 'success' : 'warn'}` },
           h('span', { className: 'dsh-tc-dot' }),
-          configured ? t('configured') : t('notConfigured')))
+          configured ? t('configured') : t('notConfigured'))),
+        h('form', { className: 'dsh-tc-form', onSubmit: submit },
+          h('label', { className: 'dsh-tc-sr', htmlFor: inputId }, label),
+          h('input', {
+            id: inputId,
+            className: 'dsh-tc-input',
+            type: 'password',
+            name: inputId,
+            value,
+            placeholder: field === 'secretKey' ? t('enterSecretKey') : t('enterSecretId'),
+            autoComplete: 'new-password',
+            autoCapitalize: 'off',
+            autoCorrect: 'off',
+            spellCheck: false,
+            disabled: saving || clearing || !writable,
+            'aria-invalid': feedback !== null && feedback.kind === 'error',
+            'aria-describedby': feedback !== null ? feedbackId : undefined,
+            onChange: (event) => {
+              setValue(event.target.value)
+              if (feedback !== null) setFeedback(null)
+            },
+          }),
+          h('button', {
+            type: 'submit',
+            className: 'dsh-tc-button',
+            'aria-busy': saving ? 'true' : 'false',
+            disabled: saving || clearing || !writable,
+          }, saving ? t('saving') : t('save')),
+          canClear
+            ? (confirmingClear
+                ? h('span', {
+                    className: 'dsh-tc-clear-confirm',
+                    role: 'group',
+                    'aria-label': t('confirmClear'),
+                    onKeyDown: (event) => {
+                      if (event.key === 'Escape') {
+                        event.preventDefault()
+                        event.stopPropagation()
+                        cancelClear()
+                      }
+                    },
+                  },
+                    h('span', { className: 'dsh-tc-detail' }, t('confirmClear')),
+                    h('button', {
+                      type: 'button',
+                      className: 'dsh-tc-link-button',
+                      disabled: clearing,
+                      ref: confirmRef,
+                      'aria-label': `${label}: ${t('confirm')}`,
+                      onClick: clear,
+                    }, clearing ? t('clearing') : t('confirm')),
+                    h('button', {
+                      type: 'button',
+                      className: 'dsh-tc-link-button',
+                      disabled: clearing,
+                      'aria-label': `${label}: ${t('cancel')}`,
+                      onClick: cancelClear,
+                    }, t('cancel')))
+                : h('button', {
+                    type: 'button',
+                    className: 'dsh-tc-button',
+                    disabled: saving || clearing || !writable,
+                    ref: clearTriggerRef,
+                    onClick: () => setConfirmingClear(true),
+                  }, t('clearStored')))
+            : null),
+        !writable ? h('p', { className: 'dsh-tc-hint' }, t('readOnlyCredential')) : null,
+        feedback !== null
+          ? h('p', {
+              id: feedbackId,
+              className: `dsh-tc-feedback dsh-tc-feedback-${feedback.kind}`,
+              role: feedback.kind === 'error' ? 'alert' : 'status',
+            }, feedback.text)
+          : null)
     }
 
     function renderServer(server, t) {
@@ -316,7 +516,7 @@ window.__ModuleLoader__.load({
     }
 
     function TencentCloudPage(props) {
-      const t = props.t
+      const { t, saveCredential, clearCredential } = props
       const [data, setData] = useState(null)
       const [errorCode, setErrorCode] = useState(null)
       const [loading, setLoading] = useState(true)
@@ -379,6 +579,7 @@ window.__ModuleLoader__.load({
       }, [load])
 
       const refresh = () => { void load(true) }
+      const onCredentialsChanged = () => { void load(true) }
       const credentials = data && typeof data.credentials === 'object' && data.credentials !== null
         ? data.credentials
         : {}
@@ -425,11 +626,30 @@ window.__ModuleLoader__.load({
                     updatedAt !== null ? h('span', null, `${t('lastUpdated')}: ${updatedText}`) : null),
                   h('section', { className: 'dsh-tc-card' },
                     h('h2', { className: 'dsh-tc-section-title' }, t('credentials')),
-                    renderCredential('SecretId', credentials.secretId, t),
-                    renderCredential('SecretKey', credentials.secretKey, t),
+                    h(CredentialRow, {
+                      key: 'secretId',
+                      label: 'SecretId',
+                      field: 'secretId',
+                      info: credentials.secretId,
+                      t,
+                      saveCredential,
+                      clearCredential,
+                      onChanged: onCredentialsChanged,
+                    }),
+                    h(CredentialRow, {
+                      key: 'secretKey',
+                      label: 'SecretKey',
+                      field: 'secretKey',
+                      info: credentials.secretKey,
+                      t,
+                      saveCredential,
+                      clearCredential,
+                      onChanged: onCredentialsChanged,
+                    }),
                     !bothConfigured
                       ? h('p', { className: 'dsh-tc-hint' }, t('credentialsHint'))
-                      : null),
+                      : null,
+                    h('p', { className: 'dsh-tc-hint' }, t('credentialsPrivacy'))),
                   h('section', { className: 'dsh-tc-card' },
                     h('h2', { className: 'dsh-tc-section-title' }, t('servers')),
                     Array.isArray(data.servers) && data.servers.length > 0
@@ -442,9 +662,34 @@ window.__ModuleLoader__.load({
     }
 
     return {
-      inject: ['slots', 'locale'],
+      inject: ['slots', 'locale', 'remote', 'remote.credentials'],
       apply(ctx) {
         const t = ctx.locale.bind(NS)
+        const toResult = (response) => {
+          if (response && response.ok === true) return { ok: true }
+          const raw = response && response.error && typeof response.error.message === 'string'
+            ? response.error.message
+            : ''
+          return { ok: false, message: raw.length > 300 ? `${raw.slice(0, 299)}…` : raw }
+        }
+        const credentialOps = {
+          async saveCredential(ref, value) {
+            if (typeof ref !== 'string' || ref === '') return { ok: false, message: t('error.missingRef') }
+            try {
+              return toResult(await ctx.remote.credentials.set(ref, value))
+            } catch (error) {
+              return { ok: false, message: error instanceof Error ? error.message : String(error) }
+            }
+          },
+          async clearCredential(ref) {
+            if (typeof ref !== 'string' || ref === '') return { ok: false, message: t('error.missingRef') }
+            try {
+              return toResult(await ctx.remote.credentials.unset(ref))
+            } catch (error) {
+              return { ok: false, message: error instanceof Error ? error.message : String(error) }
+            }
+          },
+        }
         ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'tencentcloud-mcp: dictionaries')
         ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({
           name: 'sidebar.panellist',
@@ -457,6 +702,7 @@ window.__ModuleLoader__.load({
           name: 'main',
           key: PANEL_ID,
           locale: NS,
+          inject: () => credentialOps,
         }, TencentCloudPage))
       },
     }

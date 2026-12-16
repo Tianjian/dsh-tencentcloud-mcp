@@ -145,12 +145,13 @@ To list all tools currently available to you, see the on-demand catalog in the s
 The plugin adds a **Tencent Cloud** entry to the DSH Web UI left sidebar, next to the built-in panels. Selecting it opens the Tencent Cloud panel, which polls the authenticated same-origin route `GET /api/tencentcloud-mcp/status` while the page is visible and shows:
 
 - whether the SecretId and SecretKey credential refs are configured and their source (never the values);
+- password-masked inputs to set or rotate SecretId and SecretKey, saved through DSH's own `credentials` Remote API, with inline success/error feedback and a confirmed **Clear stored value** action for values stored in the credential store;
 - the configured region and tool-loading mode;
 - each registered official MCP server's live connection state, tool count, and short error text;
 - skipped services and why they were not registered;
 - manual **Refresh** / **Retry** controls.
 
-The route requires a live authenticated owner peer and returns the same structured snapshot used by `tencentcloud_status`; it contains no secret values. Panel copy is localized in English and Chinese. The browser bundle is declared through `dsh.client` for the Web platform, so the Host plugin still works in Headless/SDK profiles where no Web server or sidebar exists.
+The status route requires a live authenticated owner peer and returns the same structured snapshot used by `tencentcloud_status`; it contains no secret values. Credential writes use the DSH `credentials` Remote namespace (`set` / `unset`) rather than a plugin-specific secret endpoint, so DSH owns the credential store and its access rules. Saved values are never returned to the browser or displayed again; inputs are cleared after a successful save. Panel copy is localized in English and Chinese. The browser bundle is declared through `dsh.client` for the Web platform, so the Host plugin still works in Headless/SDK profiles where no Web server or sidebar exists.
 
 ## Security
 
@@ -159,13 +160,14 @@ See [SECURITY.md](SECURITY.md) for the full security model and reporting instruc
 - Credentials stay in DSH's credential store and are resolved through `${credential:...}` templates; COS credentials use environment variables instead of argv.
 - `tencentcloud_status` reports credential availability and connection state, never values.
 - The Web UI panel reads `GET /api/tencentcloud-mcp/status`, an owner-only, authentication-required same-origin route returning the same non-secret snapshot.
+- Credential entry in the Web UI submits values directly to DSH's `credentials` Remote (`set`/`unset`); the plugin does not log, return, or persist them in its own config or status data.
 - Official MCP servers run as local subprocesses with your OS user and can perform any action your Tencent Cloud credentials permit; scope them with a least-privilege CAM sub-account.
 - Do not open public issues containing `SecretId`, `SecretKey`, tokens, or private logs.
 
 ## Verification and limitations
 
-- Automated tests cover config validation, service definitions and package pins, credential template construction (including COS env-only secrets), executable resolution, server registration/disposal, shared status collection/response rendering, and the client module's sidebar/main-panel registration and dictionary parity. The installed bundle was activated in a running DSH `0.3.0-rc.2` Web profile, the official servers were started through DSH's MCP manager, and the sidebar/main slot registrations were checked in the live Client.
-- The Web UI is split between `client.js` (sidebar entry and panel) and the authenticated Host status route. Browser visual rendering is not covered by automated tests; check the installed plugin in the running DSH Web UI after upgrading.
+- Automated tests cover config validation, service definitions and package pins, credential template construction (including COS env-only secrets), executable resolution, server registration/disposal, shared status collection/response rendering, the client module's sidebar/main-panel registration and dictionary parity, and the credential Remote calls plus failure mapping (including error truncation and missing-ref handling). The installed bundle was activated in a running DSH `0.3.0-rc.2` Web profile, the official servers were started through DSH's MCP manager, and the sidebar/main slot registrations were checked in the live Client.
+- The Web UI is split between `client.js` (sidebar entry and panel) and the authenticated Host status route, with credential writes delegated to DSH's `credentials` Remote. Browser visual rendering and interactive credential-form flows are not covered by automated tests; the installed plugin activation is checked in the running Client, and the credential form should be reviewed in the running Web UI after upgrading.
 - Live Tencent Cloud API calls require your own credentials and were not exercised here. Cloud write tools act on your real account and may incur charges.
 - Only official **stdio/local** MCP servers are registered. Official hosted MCP plaza endpoints use legacy SSE (`https://mcp-api.tencent-cloud.com/sse/<token>`); DSH's MCP client transport supports `stdio` and `streamable-http`, so those SSE-only services (for example CLS, DNSPod, some Go-source-only servers) are not included.
 - Upstream official packages are pinned to tested versions. Tool names and counts may change when you update them; follow `CONTRIBUTING.md` and keep `--with 'mcp<2'` until upstream fixes its `mcp` dependency constraint.
