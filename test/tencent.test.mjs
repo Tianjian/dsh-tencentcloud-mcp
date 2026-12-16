@@ -4,6 +4,8 @@ import {
   buildServerDefinitions,
   describeServerStatus,
   formatStatus,
+  OFFICIAL_PACKAGES,
+  registerOfficialServers,
   resolveExecutable,
   validateConfig,
 } from '../lib/tencent.js'
@@ -40,16 +42,18 @@ test('builds official server definitions with credential templates', () => {
   assert.deepEqual(Object.keys(byService), ['cvm', 'tat', 'lighthouse', 'cos', 'as'])
   assert.equal(byService.cvm.enabled, true)
   assert.equal(byService.cvm.serverName, 'tencent_cvm')
-  assert.deepEqual(byService.cvm.args, ['--with', 'mcp<2', 'mcp-server-cvm'])
+  assert.deepEqual(byService.cvm.args, ['--with', 'mcp<2', OFFICIAL_PACKAGES.cvm])
   assert.equal(byService.cvm.env.TENCENTCLOUD_SECRET_ID, '${credential:TENCENTCLOUD_SECRET_ID}')
   assert.equal(byService.cvm.env.TENCENTCLOUD_SECRET_KEY, '${credential:TENCENTCLOUD_SECRET_KEY}')
   assert.equal(byService.cvm.env.TENCENTCLOUD_REGION, 'ap-guangzhou')
   assert.equal(byService.cvm.skipReason, null)
   assert.equal(byService.cos.enabled, false)
-  assert.deepEqual(byService.lighthouse.args, ['-y', 'lighthouse-mcp-server'])
+  assert.deepEqual(byService.lighthouse.args, ['-y', OFFICIAL_PACKAGES.lighthouse])
+  assert.match(OFFICIAL_PACKAGES.cvm, /^mcp-server-cvm==\d/)
+  assert.match(OFFICIAL_PACKAGES.cos, /^cos-mcp@\d/)
 })
 
-test('enabling COS requires a bucket and embeds config in one argv element', () => {
+test('enabling COS requires a bucket and passes secrets through env, not argv', () => {
   const withoutBucket = buildServerDefinitions(validateConfig({
     ...baseConfig(),
     enableCos: true,
@@ -68,12 +72,10 @@ test('enabling COS requires a bucket and embeds config in one argv element', () 
   const cos = withBucket.find((def) => def.service === 'cos')
   assert.equal(cos.skipReason, null)
   assert.equal(cos.args[0], '-y')
-  assert.equal(cos.args[1], 'cos-mcp')
-  assert.equal(cos.args.length, 3)
-  const prefix = '--cos-config='
-  assert.ok(cos.args[2].startsWith(prefix))
-  const parsed = JSON.parse(cos.args[2].slice(prefix.length))
-  assert.deepEqual(parsed, {
+  assert.equal(cos.args[1], OFFICIAL_PACKAGES.cos)
+  assert.equal(cos.args.length, 2)
+  assert.ok(cos.args.every((arg) => !arg.includes('${credential:')))
+  assert.deepEqual(cos.env, {
     Region: 'ap-beijing',
     Bucket: 'bucket-123456',
     SecretId: '${credential:TENCENTCLOUD_SECRET_ID}',
@@ -112,17 +114,56 @@ test('formats status without secret values', () => {
   assert.match(text, /cvm \(tencent_cvm\): connected \(34 tools\)/)
   assert.match(text, /Skipped services/)
   assert.match(text, /load_tools/)
-  assert.doesNotMatch(text, /secret-value/)
+  assert.doesNotMatch(text, /test-dummy/)
 })
 
 test('describes connection states concisely', () => {
   assert.equal(describeServerStatus({ state: 'connected', toolCount: 7 }), 'connected (7 tools)')
-  assert.match(
-    describeServerStatus({ state: 'waiting-credentials', lastError: 'missing' }),
-    /waiting for credentials/,
+  assert.equal(
+    describeServerStatus({ state: 'waiting-credentials', lastError: 'env.TENCENTCLOUD_SECRET_ID: credential is not configured' }),
+    'waiting for credentials',
   )
+  assert.match(describeServerStatus({ state: 'waiting-credentials', lastError: 'other problem' }), /other problem/)
   assert.match(
     describeServerStatus({ state: 'reconnecting', attempt: 2, maxAttempts: 10, nextRetryAtMs: 1, lastError: 'down' }),
     /reconnecting \(attempt 2\/10\): down/,
   )
+})
+
+test('registers enabled servers, skips failures, and disposes registrations', () => {
+  const calls = []
+  const disposed = []
+  const manager = {
+    register(name, entry) {
+      calls.push({ name, entry })
+      if (name === 'tencent_tat') throw new Error('name already exists')
+      return () => disposed.push(name)
+    },
+  }
+  const settings = baseConfig()
+  const definitions = [
+    { service: 'cvm', serverName: 'tencent_cvm', enabled: true, skipReason: null, command: '/bin/uvx', args: ['a'], env: { A: '1' } },
+    { service: 'tat', serverName: 'tencent_tat', enabled: true, skipReason: null, command: '/bin/uvx', args: ['b'], env: { B: '2' } },
+    { service: 'lighthouse', serverName: 'tencent_lighthouse', enabled: false, skipReason: null, command: '/bin/npx', args: ['c'], env: {} },
+    { service: 'cos', serverName: 'tencent_cos', enabled: true, skipReason: 'config.cosBucket must be set before enabling COS', command: null, args: [], env: {} },
+  ]
+  const result = registerOfficialServers(manager, definitions, settings)
+  assert.equal(calls.length, 2)
+  assert.deepEqual(calls[0], {
+    name: 'tencent_cvm',
+    entry: {
+      transport: 'stdio',
+      command: '/bin/uvx',
+      args: ['a'],
+      env: { A: '1' },
+      toolLoading: 'on-demand',
+      startupTimeoutMs: 90000,
+    },
+  })
+  assert.deepEqual(result.registered.map((item) => item.serverName), ['tencent_cvm'])
+  assert.equal(result.skipped.length, 2)
+  assert.match(result.skipped[0].reason, /name already exists/)
+  assert.match(result.skipped[1].reason, /cosBucket/)
+  result.dispose()
+  assert.deepEqual(disposed, ['tencent_cvm'])
 })

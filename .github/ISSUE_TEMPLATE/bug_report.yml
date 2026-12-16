@@ -1,0 +1,34 @@
+name: Bug report
+description: Report a problem with dsh-tencentcloud-mcp
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not paste SecretId, SecretKey, tokens, or other secrets into issues. Redact logs and configuration before sharing.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: Include the command or request, the observed result, and the expected result.
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: Plugin version, DSH version, Node.js version, and operating system.
+    validations:
+      required: true
+  - type: textarea
+    id: status
+    attributes:
+      label: tencentcloud_status output
+      description: Paste the output if available, with all secrets removed.
+      render: text
+  - type: textarea
+    id: config
+    attributes:
+      label: Relevant configuration
+      description: Non-secret plugin configuration and any error logs, with secrets removed.
+      render: yaml

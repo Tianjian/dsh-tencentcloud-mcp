@@ -1,29 +1,35 @@
 # dsh-tencentcloud-mcp
 
-DeepSeek Harness（DSH）Host 插件：把腾讯云官方 MCP Server 接入 DSH。插件通过 `ctx.mcpManager` 注册官方 MCP 服务，从 DSH 凭据库读取腾讯云 `SecretId` / `SecretKey` 并以运行时模板传给子进程，官方工具以原本的 `mcp__<serverName>__*` 名称暴露给 agent。
+[![Test](https://github.com/Tianjian/dsh-tencentcloud-mcp/actions/workflows/test.yml/badge.svg)](https://github.com/Tianjian/dsh-tencentcloud-mcp/actions/workflows/test.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
+DeepSeek Harness（DSH）Host 插件：把腾讯云官方 MCP Server 接入 DSH。插件通过 `ctx.mcpManager` 注册官方 MCP 服务，从 DSH 凭据库解析腾讯云 `SecretId` / `SecretKey` 并作为运行时模板传给子进程，官方工具以原本的 `mcp__<serverName>__*` 名称暴露给 agent。
+
+> 社区项目，与腾讯云、DeepSeek 官方无隶属关系，也不代表其背书。
 
 仓库地址：<https://github.com/Tianjian/dsh-tencentcloud-mcp>
 
 ## 内置的官方服务
 
-| 服务 | serverName（工具命名空间） | 启动命令 | 本地依赖 |
+| 服务 | serverName（工具命名空间） | 固定版本的启动命令 | 本地依赖 |
 |---|---|---|---|
-| CVM 云服务器 | `tencent_cvm`（`mcp__tencent_cvm__*`） | `uvx --with 'mcp<2' mcp-server-cvm` | `uvx` |
-| TAT 自动化助手 | `tencent_tat`（`mcp__tencent_tat__*`） | `uvx --with 'mcp<2' mcp-server-tat` | `uvx` |
-| Lighthouse 轻量应用服务器 | `tencent_lighthouse`（`mcp__tencent_lighthouse__*`） | `npx -y lighthouse-mcp-server` | Node.js / `npx` |
-| COS 对象存储 + 数据万象 | `tencent_cos`（`mcp__tencent_cos__*`） | `npx -y cos-mcp --cos-config=...` | Node.js / `npx`、存储桶名 |
-| AS 弹性伸缩 | `tencent_as`（`mcp__tencent_as__*`） | `uvx --with 'mcp<2' mcp-server-as` | `uvx` |
+| CVM 云服务器 | `tencent_cvm`（`mcp__tencent_cvm__*`） | `uvx --with 'mcp<2' mcp-server-cvm==0.1.12` | `uvx` |
+| TAT 自动化助手 | `tencent_tat`（`mcp__tencent_tat__*`） | `uvx --with 'mcp<2' mcp-server-tat==0.1.5` | `uvx` |
+| Lighthouse 轻量应用服务器 | `tencent_lighthouse`（`mcp__tencent_lighthouse__*`） | `npx -y lighthouse-mcp-server@1.0.0` | Node.js / `npx` |
+| COS 对象存储 + 数据万象 | `tencent_cos`（`mcp__tencent_cos__*`） | `npx -y cos-mcp@1.1.1` | Node.js / `npx`、存储桶名 |
+| AS 弹性伸缩 | `tencent_as`（`mcp__tencent_as__*`） | `uvx --with 'mcp<2' mcp-server-as==0.1.1` | `uvx` |
 
-构建时实测工具数量（上游可能变化）：CVM 34、TAT 3、Lighthouse 57、COS 58、AS 7。
+上述固定版本实测工具数量：CVM 34、TAT 3、Lighthouse 57、COS 58、AS 7。上游包版本固定在 `lib/tencent.js` 的 `OFFICIAL_PACKAGES` 中，升级步骤见 `CONTRIBUTING.md`。
 
 `--with 'mcp<2'` 是对一个真实上游问题的兼容处理：`mcp-server-cvm`、`mcp-server-tat`、`mcp-server-as` 声明 `mcp>=1.0.0`，但当前 PyPI 的 `mcp` 2.x 移除了它们使用的 `Server.list_tools` 装饰器。把 SDK 约束到 `<2` 后这三个官方包可正常启动。
 
 ## 环境要求
 
-- DSH `^0.3.0-rc.2`（本插件在运行中的 DSH 0.3.0-rc.2 上构建并验证）
+- DSH `^0.3.0-rc.2`
 - Node.js `>= 22.19.0`
 - CVM / TAT / AS 需要 `uv` / `uvx` 在 `PATH` 中
 - Lighthouse / COS 需要 Node.js / `npx` 在 `PATH` 中
+- 已在 Linux、DSH `0.3.0-rc.2`、Node.js `24.22.3` 上验证。macOS 使用相同工具应可运行；Windows 尚未验证。
 
 插件会在 `PATH` 以及常见安装目录（`~/.local/bin`、`~/.cargo/bin`、`~/.local/share/pnpm`、`/usr/local/bin` 等）中解析可执行文件；可用 `uvxPath`、`npxPath` 覆盖。
 
@@ -54,7 +60,11 @@ refs:
   TENCENTCLOUD_SECRET_KEY: your-secret-key
 ```
 
-也可以在启动 DSH 前导出这两个环境变量，或写入工作区 `.env` / `~/.dsh/.env`。本地凭据库会监听文件变化，保存后无需重启 Host，对应 MCP 服务会自动从 `waiting-credentials` 进入 `connecting`。建议使用最小权限的 CAM 子账号，控制密钥用途。
+也可以在启动 DSH 前导出这两个环境变量，或写入工作区 `.env` / `~/.dsh/.env`。本地凭据库会监听文件变化，保存后无需重启 Host，对应 MCP 服务会自动从 `waiting-credentials` 进入 `connecting`。
+
+CVM、TAT、Lighthouse、AS 通过环境变量接收凭据。COS 通过环境变量接收 `Region`、`Bucket`、`SecretId`、`SecretKey` 以及可选的 `DatasetName`，凭据不会出现在进程命令行参数中。
+
+建议使用最小权限的 CAM 子账号，控制密钥用途。
 
 ## 配置项
 
@@ -79,7 +89,7 @@ bundle 补丁（`cordis.patch.yml`）插入 `tencentcloud-mcp` 行，默认值�
 | `startupTimeoutMs` | `90000` | 单个服务启动超时（首次 `uvx`/`npx` 可能下载依赖） |
 | `announceToAgent` | `true` | 在系统提示中加入 `tencentcloud_status` 的使用说明 |
 
-在 profile 的 `cordis.patch.yml` 中完整覆盖该行配置时，记得写出全部字段（该层会整体替换 `config`）。
+在 profile 的 `cordis.patch.yml` 中覆盖该行配置时，记得写出全部字段（该层会整体替换 `config`）。
 
 ## 使用
 
@@ -107,12 +117,23 @@ mcp__tencent_cvm__DescribeInstances({ "Region": "ap-guangzhou" })
 
 状态工具的输出不包含任何密钥值。
 
+**云上写操作是真实操作。** 创建、删除、启停、变配、修改防火墙、执行命令或上传对象会作用于真实的腾讯云账号并可能计费，执行破坏性操作前请与用户确认。
+
+## 安全
+
+完整安全模型与漏洞报告方式见 [SECURITY.md](SECURITY.md)。要点：
+
+- 凭据保留在 DSH 凭据库，通过 `${credential:...}` 模板解析；COS 凭据使用环境变量而非命令行参数。
+- `tencentcloud_status` 只报告凭据是否就绪和连接状态，不返回凭据值。
+- 官方 MCP Server 以当前 OS 用户的本地子进程运行，可执行该腾讯云凭据允许的任何操作；请使用最小权限的 CAM 子账号。
+- 不要在公开 issue 中包含 `SecretId`、`SecretKey`、token 或私有日志。
+
 ## 验证与限制
 
-- 插件激活、配置校验、可执行文件解析、模板构造、状态渲染由 `npm test` 覆盖；已在运行中的 DSH 0.3.0-rc.2 Web profile 安装激活，并验证 DSH MCP 管理器能启动这些官方 MCP 服务。
-- 真实腾讯云 API 调用需要你自己的凭据，本环境未实际执行。云资源的创建、删除、启停、改防火墙等写操作会作用于真实账号并可能计费，操作前请确认。
+- 自动化测试覆盖配置校验、服务定义与包版本固定、凭据模板构造（含 COS 仅通过环境变量传密钥）、可执行文件解析、服务注册/释放以及状态渲染。已在运行中的 DSH `0.3.0-rc.2` Web profile 安装激活，并验证 DSH MCP 管理器能启动这些官方 MCP 服务。
+- 真实腾讯云 API 调用需要你自己的凭据，本环境未实际执行。写操作会作用于真实账号并可能计费。
 - 只注册官方 **stdio/本地** MCP Server。腾讯云 MCP 广场的云托管地址使用旧版 SSE（`https://mcp-api.tencent-cloud.com/sse/<token>`），而 DSH MCP 客户端只支持 `stdio` 与 `streamable-http`，因此仅提供 SSE 或仅提供 Go 源码的服务（例如 CLS、DNSPod 等）没有包含在内。
-- 上游服务可能更新工具名或依赖；如确认上游已修复 `mcp` 2.x 兼容问题，再考虑去掉 `--with 'mcp<2'`。
+- 官方包固定为已测试版本；升级后工具名与数量可能变化。升级请遵循 `CONTRIBUTING.md`，并在上游修复 `mcp` 依赖约束前保留 `--with 'mcp<2'`。
 
 ## 开发
 
@@ -125,4 +146,12 @@ npm pack --dry-run
 
 包本身没有 npm 运行时依赖，使用 DSH Host 自带的 `@deepseek-ai/dsh-tools` 与 `@deepseek-ai/schemastery`，其余依赖是启动官方 MCP Server 的 `uvx`/`npx`。
 
-`.github/workflows/test.yml` 中的 GitHub Actions 工作流会在每次 push 和 pull request 时运行语法检查与单元测试。
+`.github/workflows/test.yml` 中的 GitHub Actions 工作流会在每次 push 和 pull request 时在 Node.js 22 与 24 上运行语法检查与单元测试。
+
+## 参与贡献
+
+欢迎贡献。请阅读 [CONTRIBUTING.md](CONTRIBUTING.md)、[CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) 和 [SECURITY.md](SECURITY.md)。
+
+## 许可证
+
+[MIT](LICENSE)

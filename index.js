@@ -4,6 +4,7 @@ import {
   buildServerDefinitions,
   formatStatus,
   GUIDANCE,
+  registerOfficialServers,
   validateConfig,
 } from './lib/tencent.js'
 
@@ -11,22 +12,22 @@ export const name = 'tencentcloud-mcp'
 export const inject = ['tools', 'mcpManager', 'credentials']
 
 export const Config = Schema.object({
-  region: Schema.string().default('ap-guangzhou'),
-  enableCvm: Schema.boolean().default(true),
-  enableTat: Schema.boolean().default(true),
-  enableLighthouse: Schema.boolean().default(true),
-  enableCos: Schema.boolean().default(false),
-  enableAs: Schema.boolean().default(false),
-  cosBucket: Schema.string().default(''),
-  cosDatasetName: Schema.string().default(''),
-  cosRegion: Schema.string().default(''),
-  toolLoading: Schema.union([Schema.const('on-demand'), Schema.const('eager')]).default('on-demand'),
-  secretIdRef: Schema.string().default('TENCENTCLOUD_SECRET_ID'),
-  secretKeyRef: Schema.string().default('TENCENTCLOUD_SECRET_KEY'),
-  uvxPath: Schema.string().default('uvx'),
-  npxPath: Schema.string().default('npx'),
-  startupTimeoutMs: Schema.number().min(1000).max(600000).default(90000),
-  announceToAgent: Schema.boolean().default(true),
+  region: Schema.string().default('ap-guangzhou').description('Tencent Cloud region passed as TENCENTCLOUD_REGION and used as the default COS region.'),
+  enableCvm: Schema.boolean().default(true).description('Register the official CVM MCP server.'),
+  enableTat: Schema.boolean().default(true).description('Register the official TAT MCP server.'),
+  enableLighthouse: Schema.boolean().default(true).description('Register the official Lighthouse MCP server.'),
+  enableCos: Schema.boolean().default(false).description('Register the official COS MCP server. Requires cosBucket.'),
+  enableAs: Schema.boolean().default(false).description('Register the official Auto Scaling (AS) MCP server.'),
+  cosBucket: Schema.string().default('').description('COS bucket name (bucket-appid) used when COS is enabled.'),
+  cosDatasetName: Schema.string().default('').description('Optional COS MetaInsight dataset name.'),
+  cosRegion: Schema.string().default('').description('COS bucket region; empty uses region.'),
+  toolLoading: Schema.union([Schema.const('on-demand'), Schema.const('eager')]).default('on-demand').description('Expose official MCP tools on demand (load_tools) or eagerly.'),
+  secretIdRef: Schema.string().default('TENCENTCLOUD_SECRET_ID').description('DSH credential reference name for Tencent Cloud SecretId.'),
+  secretKeyRef: Schema.string().default('TENCENTCLOUD_SECRET_KEY').description('DSH credential reference name for Tencent Cloud SecretKey.'),
+  uvxPath: Schema.string().default('uvx').description('uvx executable name or absolute path used for CVM, TAT, and AS.'),
+  npxPath: Schema.string().default('npx').description('npx executable name or absolute path used for Lighthouse and COS.'),
+  startupTimeoutMs: Schema.number().min(1000).max(600000).default(90000).description('Per-server startup timeout in milliseconds.'),
+  announceToAgent: Schema.boolean().default(true).description('Add Tencent Cloud MCP usage guidance to the system prompt while the status tool is available.'),
 })
 
 /**
@@ -39,57 +40,13 @@ export function apply(ctx, rawConfig) {
   const settings = validateConfig(rawConfig)
   const definitions = buildServerDefinitions(settings, {
     path: process.env.PATH ?? '',
-    homedir: undefined,
     execPath: process.execPath,
   })
-  const registered = []
-  const skipped = []
+  let registration
 
   ctx.effect(() => {
-    const disposers = []
-    for (const definition of definitions) {
-      if (!definition.enabled) continue
-      if (definition.skipReason !== null) {
-        skipped.push({
-          service: definition.service,
-          serverName: definition.serverName,
-          reason: definition.skipReason,
-        })
-        continue
-      }
-      try {
-        const dispose = ctx.mcpManager.register(definition.serverName, {
-          transport: 'stdio',
-          command: definition.command,
-          args: definition.args,
-          env: definition.env,
-          toolLoading: settings.toolLoading,
-          startupTimeoutMs: settings.startupTimeoutMs,
-        })
-        registered.push({
-          service: definition.service,
-          serverName: definition.serverName,
-          command: definition.command,
-          args: definition.args,
-        })
-        disposers.push(dispose)
-      } catch (error) {
-        skipped.push({
-          service: definition.service,
-          serverName: definition.serverName,
-          reason: `registration failed: ${error instanceof Error ? error.message : String(error)}`,
-        })
-      }
-    }
-    return () => {
-      for (const dispose of disposers.reverse()) {
-        try {
-          dispose()
-        } catch {
-          // Disposal is best effort; the manager owns the child lifecycle.
-        }
-      }
-    }
+    registration = registerOfficialServers(ctx.mcpManager, definitions, settings)
+    return () => registration?.dispose()
   }, 'tencentcloud-mcp: official MCP servers')
 
   const statusTool = defineTool({
@@ -132,8 +89,8 @@ export function apply(ctx, rawConfig) {
       const live = ctx.mcpManager.list()
       return formatStatus({
         settings,
-        registered,
-        skipped,
+        registered: registration?.registered ?? [],
+        skipped: registration?.skipped ?? [],
         live,
         credentials,
       })

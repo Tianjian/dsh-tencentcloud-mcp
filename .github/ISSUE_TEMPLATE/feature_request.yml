@@ -1,0 +1,21 @@
+name: Feature request
+description: Suggest a new official MCP service, configuration option, or improvement
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or use case
+      description: What are you trying to do, and what is missing today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: Describe the behavior or configuration you would like.
+  - type: input
+    id: upstream
+    attributes:
+      label: Upstream official MCP server (if relevant)
+      description: Link to the official Tencent Cloud MCP server page or package.
